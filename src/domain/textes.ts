@@ -72,3 +72,8 @@ export function ecrirePortion(quantite: number, unite: string): string {
 export function ecrireKcal(kcal: number): string {
   return `${ecrireNombre(kcal)}${ESPACE_COLLANT}kcal`;
 }
+
+// compter(1, 'série') -> "1 série", compter(3, 'série') -> "3 séries"
+export function compter(nombre: number, mot: string): string {
+  return `${nombre} ${mot}${nombre > 1 ? 's' : ''}`;
+}

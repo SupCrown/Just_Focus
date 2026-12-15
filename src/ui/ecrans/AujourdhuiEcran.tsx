@@ -19,6 +19,7 @@ import {
 import { Bilan } from '../../domain/bouffe';
 import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
 import { CoachPlan } from '../../domain/formats';
+import { compter } from '../../domain/textes';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
 import { CarteCheckIn } from '../composants/CarteCheckIn';
@@ -155,10 +156,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   );
 }
 
-// "18 séries faites."
+// "18 séries au compteur."
 function resumerSeance(seance: Seance): string {
   const total = seance.exercices.reduce((somme, exo) => somme + exo.series.length, 0);
-  return total > 1 ? `${total} séries faites.` : `${total} série faite.`;
+  return `${compter(total, 'série')} au compteur.`;
 }
 
 const styles = StyleSheet.create({

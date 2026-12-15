@@ -13,7 +13,7 @@ import { JourneeComplete, lireJournees } from '../../data/journees';
 import { lireMesures, Mesure } from '../../data/mesures';
 import { ajouterJours, ecrireDate } from '../../domain/dates';
 import { moyenneSur7Jours, Point, tendanceDeLaSemaine } from '../../domain/suivi';
-import { ecrireKg, ecrireQuantite } from '../../domain/textes';
+import { compter, ecrireKg, ecrireQuantite } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
 import { Courbe } from '../composants/Courbe';
 import { Ecran } from '../composants/Ecran';
@@ -92,7 +92,7 @@ export function HistoriqueEcran() {
               {ecrireDate(s.date)} – {s.nom}
             </Text>
             <Text style={styles.texte}>
-              {s.series} {s.series > 1 ? 'séries' : 'série'}
+              {compter(s.series, 'série')}
               {s.ressenti !== '' && ` · ${s.ressenti}`}
             </Text>
             {s.douleur === 1 && (

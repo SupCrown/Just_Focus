@@ -49,6 +49,11 @@ export function ajouterJours(dateTexte: string, nombre: number): string {
   return dateEnTexte(new Date(annee, mois - 1, jour + nombre));
 }
 
+// Le lundi de la semaine où tombe cette date
+export function lundiDe(dateTexte: string): string {
+  return ajouterJours(dateTexte, -JOURS.indexOf(jourDeLaSemaine(dateTexte)));
+}
+
 export function joursEntre(du: string, au: string): number {
   const [a1, m1, j1] = du.split('-').map(Number);
   const [a2, m2, j2] = au.split('-').map(Number);

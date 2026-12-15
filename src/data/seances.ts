@@ -74,6 +74,25 @@ export async function trouverSeanceFinie(db: SQLiteDatabase, date: string): Prom
   return ligne ? lireSeance(db, ligne.id) : null;
 }
 
+export async function lireSeancesFinies(
+  db: SQLiteDatabase,
+  du: string,
+  au: string
+): Promise<Seance[]> {
+  const lignes = await db.getAllAsync<{ id: number }>(
+    'SELECT id FROM seances WHERE finie = 1 AND date BETWEEN ? AND ? ORDER BY date, id',
+    du,
+    au
+  );
+
+  const seances: Seance[] = [];
+  for (const { id } of lignes) {
+    const seance = await lireSeance(db, id);
+    if (seance) seances.push(seance);
+  }
+  return seances;
+}
+
 // La zone douloureuse de la séance d'avant, ou null si tout allait bien
 export async function trouverDouleurPrecedente(
   db: SQLiteDatabase,

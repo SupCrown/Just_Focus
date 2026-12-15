@@ -20,6 +20,7 @@ import { CoachPlan } from '../../domain/formats';
 import { CleRappel, NOMS_DES_RAPPELS, Rappel, Rappels } from '../../domain/rappels';
 import { enSaisie, lireEntier, lireNombre } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
+import { CarteCoach } from '../composants/CarteCoach';
 import { ChampTexte } from '../composants/ChampTexte';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
@@ -72,6 +73,8 @@ export function ReglagesEcran() {
 
   return (
     <Ecran titre="Réglages">
+      <CarteCoach onNouveauPlan={recharger} />
+
       <CarteObjectif
         // Si l'objectif change ailleurs (nouveau plan), les champs repartent avec les bons chiffres
         key={`${infos.objectif.kcal}-${infos.objectif.proteines}`}
