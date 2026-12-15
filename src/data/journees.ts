@@ -40,3 +40,49 @@ export async function modifierJournee(
     valeur
   );
 }
+
+// Le petit bilan du soir
+export type CheckIn = {
+  sommeil_h: number | null;
+  energie: number | null;
+  moral: number | null;
+  note: string;
+};
+
+export async function lireCheckIn(db: SQLiteDatabase, date: string): Promise<CheckIn> {
+  const ligne = await db.getFirstAsync<CheckIn>(
+    'SELECT sommeil_h, energie, moral, note FROM journees WHERE date = ?',
+    date
+  );
+  return ligne ?? { sommeil_h: null, energie: null, moral: null, note: '' };
+}
+
+export async function enregistrerCheckIn(db: SQLiteDatabase, date: string, checkIn: CheckIn) {
+  await db.runAsync(
+    `INSERT INTO journees (date, sommeil_h, energie, moral, note) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (date) DO UPDATE SET
+       sommeil_h = excluded.sommeil_h,
+       energie = excluded.energie,
+       moral = excluded.moral,
+       note = excluded.note`,
+    date,
+    checkIn.sommeil_h,
+    checkIn.energie,
+    checkIn.moral,
+    checkIn.note
+  );
+}
+
+export type JourneeComplete = Journee & CheckIn & { date: string };
+
+export async function lireJournees(
+  db: SQLiteDatabase,
+  du: string,
+  au: string
+): Promise<JourneeComplete[]> {
+  return db.getAllAsync<JourneeComplete>(
+    'SELECT * FROM journees WHERE date BETWEEN ? AND ? ORDER BY date',
+    du,
+    au
+  );
+}

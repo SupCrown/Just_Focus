@@ -19,6 +19,8 @@ import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
 import { CoachPlan } from '../../domain/formats';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
+import { CarteCheckIn } from '../composants/CarteCheckIn';
+import { CartePoids } from '../composants/CartePoids';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
@@ -140,6 +142,8 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
       </Carte>
 
       <SuiviDuJour journee={journee} onChange={changerSuivi} />
+      <CarteCheckIn date={date} />
+      <CartePoids date={date} />
     </Ecran>
   );
 }

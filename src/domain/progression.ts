@@ -82,3 +82,8 @@ export function chargeVisee(
 export function estUnRecord(serie: Serie, meilleurAvant: number | null): boolean {
   return meilleurAvant !== null && serie.kg * serie.reps > meilleurAvant;
 }
+
+// La série avec le plus grand charge × reps
+export function meilleureSerie(series: Serie[]): Serie {
+  return series.reduce((best, s) => (s.kg * s.reps > best.kg * best.reps ? s : best));
+}

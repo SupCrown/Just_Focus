@@ -49,6 +49,19 @@ export function ajouterJours(dateTexte: string, nombre: number): string {
   return dateEnTexte(new Date(annee, mois - 1, jour + nombre));
 }
 
+export function joursEntre(du: string, au: string): number {
+  const [a1, m1, j1] = du.split('-').map(Number);
+  const [a2, m2, j2] = au.split('-').map(Number);
+  // UTC exprès : au changement d'heure un jour fait 23 h, et je refuse de gérer ça
+  return (Date.UTC(a2, m2 - 1, j2) - Date.UTC(a1, m1 - 1, j1)) / (24 * 60 * 60 * 1000);
+}
+
+// "2026-12-15" -> "15/12"
+export function ecrireDateCourte(dateTexte: string): string {
+  const [, mois, jour] = dateTexte.split('-');
+  return `${jour}/${mois}`;
+}
+
 const MOIS = [
   'janvier',
   'février',
@@ -67,5 +80,6 @@ const MOIS = [
 // "2026-12-15" -> "Mardi 15 décembre"
 export function ecrireDate(dateTexte: string): string {
   const [, mois, jour] = dateTexte.split('-').map(Number);
-  return `${NOMS_DES_JOURS[jourDeLaSemaine(dateTexte)]} ${jour} ${MOIS[mois - 1]}`;
+  const numero = jour === 1 ? '1er' : jour;
+  return `${NOMS_DES_JOURS[jourDeLaSemaine(dateTexte)]} ${numero} ${MOIS[mois - 1]}`;
 }
