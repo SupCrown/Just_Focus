@@ -1,13 +1,17 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { autoriserNotifs, programmerRappels } from '../data/notifications';
 import { AujourdhuiEcran } from './ecrans/AujourdhuiEcran';
 import { BouffeEcran } from './ecrans/BouffeEcran';
 import { HistoriqueEcran } from './ecrans/HistoriqueEcran';
 import { ReglagesEcran } from './ecrans/ReglagesEcran';
 import { SeanceEcran } from './ecrans/SeanceEcran';
 import { couleurs, polices, tailles } from './theme';
+import { useDateDuJour } from './useDateDuJour';
 
 // Les onglets qui existent. Aucun n'a besoin de paramètres.
 export type ListeOnglets = {
@@ -36,6 +40,15 @@ const themeSalleDeSport = {
 export function Navigation() {
   // Les boutons Android en bas mangent un peu de place, il faut leur en laisser
   const placeDuBas = useSafeAreaInsets().bottom;
+  const db = useSQLiteContext();
+  const date = useDateDuJour();
+
+  // Au démarrage et à chaque nouveau jour : on remet les rappels à jour
+  useEffect(() => {
+    autoriserNotifs()
+      .catch((erreur) => console.warn('Notifs non autorisées', erreur))
+      .finally(() => programmerRappels(db));
+  }, [db, date]);
 
   return (
     <NavigationContainer theme={themeSalleDeSport}>

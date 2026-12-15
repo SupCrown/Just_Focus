@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
+import { oublierFinDuRepos, prevenirFinDuRepos } from '../../data/notifications';
 import {
   enregistrerSerie,
   ExerciceDeSeance,
@@ -54,6 +55,17 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
   const pasFinis = seance.exercices.filter((exo) => exo.series.length < exo.series_visees);
   const exoOuvert = exoChoisi ?? pasFinis[0]?.id;
 
+  function lancerRepos(secondes: number) {
+    const fin = Date.now() + secondes * 1000;
+    setFinDuRepos(fin);
+    prevenirFinDuRepos(fin);
+  }
+
+  function arreterRepos() {
+    setFinDuRepos(null);
+    oublierFinDuRepos();
+  }
+
   async function validerSerie(exo: ExerciceDeSeance, serie: SerieFaite) {
     const cestUneCorrection = serie.numero <= exo.series.length;
     const cestUnRecord = await enregistrerSerie(db, exo, serie);
@@ -62,7 +74,8 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
 
     if (!cestUneCorrection) {
       // Repos à 0 = superset : on enchaîne, pas le temps de souffler
-      setFinDuRepos(exo.repos_s > 0 ? Date.now() + exo.repos_s * 1000 : null);
+      if (exo.repos_s > 0) lancerRepos(exo.repos_s);
+      else arreterRepos();
 
       // Dernière série faite : on laisse l'app ouvrir l'exo suivant
       if (serie.numero >= exo.series_visees) setExoChoisi(null);
@@ -78,11 +91,13 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
   }
 
   async function terminer(fin: FinDeSeance) {
+    arreterRepos();
     await terminerSeance(db, seance.id, fin);
     await onChange();
   }
 
   async function annuler() {
+    arreterRepos();
     await supprimerSeance(db, seance.id);
     await onChange();
   }
@@ -124,7 +139,7 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
     <>
       {record && <Text style={styles.record}>{`Nouveau record\n${record}`}</Text>}
       {finDuRepos && (
-        <Minuteur key={finDuRepos} fin={finDuRepos} onFermer={() => setFinDuRepos(null)} />
+        <Minuteur key={finDuRepos} fin={finDuRepos} onFermer={arreterRepos} />
       )}
     </>
   );

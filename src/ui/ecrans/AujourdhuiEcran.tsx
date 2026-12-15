@@ -5,7 +5,9 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
+import { programmerRappels } from '../../data/notifications';
 import { trouverPlanDuMoment } from '../../data/plans';
+import { lireObjectif } from '../../data/reglages';
 import { lireBilanDuJour } from '../../data/repas';
 import {
   commencerSeance,
@@ -33,13 +35,16 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   const date = useDateDuJour();
 
   const [plan, setPlan] = useState<CoachPlan | null>(null);
+  const [objectif, setObjectif] = useState<Bilan | null>(null);
   const [bilan, setBilan] = useState<Bilan>({ kcal: 0, proteines: 0 });
   const [journee, setJournee] = useState<Journee>(JOURNEE_VIDE);
   const [enCours, setEnCours] = useState<Seance | null>(null);
   const [finie, setFinie] = useState<Seance | null>(null);
 
   const recharger = useCallback(async () => {
-    setPlan(await trouverPlanDuMoment(db, date));
+    const planDuMoment = await trouverPlanDuMoment(db, date);
+    if (planDuMoment) setObjectif(await lireObjectif(db, planDuMoment));
+    setPlan(planDuMoment);
     setBilan(await lireBilanDuJour(db, date));
     setJournee(await lireJournee(db, date));
     setEnCours(await trouverSeanceEnCours(db));
@@ -53,14 +58,16 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     }, [recharger])
   );
 
-  function changerSuivi(champ: keyof Journee, valeur: number | null) {
+  async function changerSuivi(champ: keyof Journee, valeur: number | null) {
     // L'écran d'abord, la base ensuite : sinon la case met du temps à se cocher et on s'énerve
     setJournee((avant) => ({ ...avant, [champ]: valeur }));
-    modifierJournee(db, date, champ, valeur);
+    await modifierJournee(db, date, champ, valeur);
+    // Gourde bue = plus besoin du rappel
+    if (champ === 'gourdes') await programmerRappels(db);
   }
 
   // En attendant le plan on n'affiche rien, ça dure moins longtemps qu'un clignement d'œil
-  if (!plan) {
+  if (!plan || !objectif) {
     return <Ecran titre="Aujourd'hui">{null}</Ecran>;
   }
 
@@ -129,13 +136,13 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         <BarreObjectif
           nom="Calories"
           valeur={bilan.kcal}
-          objectif={plan.targets.kcal}
+          objectif={objectif.kcal}
           unite="kcal"
         />
         <BarreObjectif
           nom="Protéines"
           valeur={bilan.proteines}
-          objectif={plan.targets.proteinG}
+          objectif={objectif.proteines}
           unite="g"
           petite
         />

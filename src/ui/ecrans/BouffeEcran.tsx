@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Favori, lireFavoris } from '../../data/favoris';
 import { trouverPlan } from '../../data/plans';
+import { lireObjectif } from '../../data/reglages';
 import { lireRepas, Repas } from '../../data/repas';
 import {
   additionner,
@@ -40,7 +41,7 @@ export function BouffeEcran() {
 
   const recharger = useCallback(async () => {
     const plan = await trouverPlan(db, date);
-    if (plan) setObjectif({ kcal: plan.targets.kcal, proteines: plan.targets.proteinG });
+    if (plan) setObjectif(await lireObjectif(db, plan));
     setRepas(await lireRepas(db, date, date));
     setFavoris(await lireFavoris(db));
   }, [db, date]);
