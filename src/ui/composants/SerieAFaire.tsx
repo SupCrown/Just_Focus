@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { lireNombre } from '../../domain/textes';
+import { enSaisie, lireNombre } from '../../domain/textes';
 import { couleurs } from '../theme';
 import { ChampNombre } from './ChampNombre';
 import { GrosBouton } from './GrosBouton';
@@ -15,7 +15,7 @@ type Props = {
 
 // La série en cours : charge, reps, et le bouton pour valider
 export function SerieAFaire({ numero, kgDepart, repsDepart, onValider }: Props) {
-  const [kg, setKg] = useState(kgDepart === null ? '' : String(kgDepart).replace('.', ','));
+  const [kg, setKg] = useState(enSaisie(kgDepart));
   const [reps, setReps] = useState(String(repsDepart));
   const [rate, setRate] = useState(false);
 
@@ -37,8 +37,12 @@ export function SerieAFaire({ numero, kgDepart, repsDepart, onValider }: Props) 
     <View style={styles.bloc}>
       <Text style={styles.titre}>Série {numero}</Text>
       <View style={styles.champs}>
-        <ChampNombre nom="Charge (kg)" saisie={kg} onChange={setKg} pas={2.5} />
-        <ChampNombre nom="Reps" saisie={reps} onChange={setReps} pas={1} />
+        <View style={styles.moitie}>
+          <ChampNombre nom="Charge (kg)" saisie={kg} onChange={setKg} pas={2.5} />
+        </View>
+        <View style={styles.moitie}>
+          <ChampNombre nom="Reps" saisie={reps} onChange={setReps} pas={1} />
+        </View>
       </View>
       {rate && <Text style={styles.erreur}>Il faut une charge et un nombre de reps entier.</Text>}
       <GrosBouton texte="Valider la série" onPress={valider} />
@@ -59,6 +63,9 @@ const styles = StyleSheet.create({
   champs: {
     flexDirection: 'row',
     gap: 10,
+  },
+  moitie: {
+    flex: 1,
   },
   erreur: {
     color: couleurs.jauneQuiPique,

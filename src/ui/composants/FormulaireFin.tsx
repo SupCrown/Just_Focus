@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { FinDeSeance } from '../../data/seances';
-import { couleurs, tailles } from '../theme';
+import { couleurs } from '../theme';
 import { Carte } from './Carte';
 import { CaseACocher } from './CaseACocher';
+import { ChampTexte } from './ChampTexte';
+import { Choix } from './Choix';
 import { GrosBouton } from './GrosBouton';
 
 // Des boutons plutôt qu'un texte libre : sinon "dos", "bas du dos" et "mon pauvre dos"
@@ -52,46 +54,21 @@ export function FormulaireFin({ depart, douleurPrecedente, onTerminer }: Props) 
 
   return (
     <Carte titre="Fin de séance">
-      <TextInput
-        accessibilityLabel="Ressenti"
-        style={styles.champ}
-        multiline
-        placeholder="Ressenti (facultatif)"
-        placeholderTextColor={couleurs.texteDiscret}
-        value={ressenti}
-        onChangeText={setRessenti}
-      />
+      <ChampTexte nom="Ressenti (facultatif)" saisie={ressenti} onChange={setRessenti} roman />
 
       <CaseACocher texte="J'ai eu mal quelque part" cochee={mal} onPress={() => setMal(!mal)} />
 
       {mal && (
         <>
-          <View style={styles.zones}>
-            {ZONES.map((nom) => (
-              <Pressable
-                key={nom}
-                accessibilityRole="button"
-                style={[styles.zone, nom === zone && styles.zoneChoisie]}
-                onPress={() => setZone(nom)}
-              >
-                <Text style={[styles.zoneTexte, nom === zone && styles.zoneTexteChoisie]}>
-                  {nom}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <Choix
+            options={ZONES.map((nom) => ({ valeur: nom, nom }))}
+            choisi={zone}
+            onChoisir={setZone}
+          />
 
           {zoneOubliee && zone === '' && <Text style={styles.alerte}>Choisis où tu as mal.</Text>}
 
-          <TextInput
-            accessibilityLabel="Détail de la douleur"
-            style={styles.champ}
-            multiline
-            placeholder="Détail (facultatif)"
-            placeholderTextColor={couleurs.texteDiscret}
-            value={note}
-            onChangeText={setNote}
-          />
+          <ChampTexte nom="Détail (facultatif)" saisie={note} onChange={setNote} roman />
         </>
       )}
 
@@ -108,41 +85,6 @@ export function FormulaireFin({ depart, douleurPrecedente, onTerminer }: Props) 
 }
 
 const styles = StyleSheet.create({
-  champ: {
-    minHeight: tailles.doigtsMoites,
-    color: couleurs.texte,
-    backgroundColor: couleurs.fond,
-    borderColor: couleurs.bordure,
-    borderWidth: tailles.bordure,
-    borderRadius: tailles.arrondi,
-    padding: 12,
-    marginTop: 12,
-    fontSize: 16,
-  },
-  zones: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  zone: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderColor: couleurs.bordure,
-    borderWidth: tailles.bordure,
-    borderRadius: tailles.arrondi,
-  },
-  zoneChoisie: {
-    backgroundColor: couleurs.jauneQuiPique,
-    borderColor: couleurs.jauneQuiPique,
-  },
-  zoneTexte: {
-    color: couleurs.texte,
-    fontSize: 15,
-  },
-  zoneTexteChoisie: {
-    color: couleurs.fond,
-  },
   alerte: {
     color: couleurs.jauneQuiPique,
     fontSize: 16,

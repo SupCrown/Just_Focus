@@ -6,7 +6,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import { trouverPlanDuMoment } from '../../data/plans';
-import { Bilan, lireBilanDuJour } from '../../data/repas';
+import { lireBilanDuJour } from '../../data/repas';
 import {
   commencerSeance,
   rouvrirSeance,
@@ -14,6 +14,7 @@ import {
   trouverSeanceEnCours,
   trouverSeanceFinie,
 } from '../../data/seances';
+import { Bilan } from '../../domain/bouffe';
 import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
 import { CoachPlan } from '../../domain/formats';
 import { BarreObjectif } from '../composants/BarreObjectif';

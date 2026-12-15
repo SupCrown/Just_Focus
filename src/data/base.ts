@@ -1,6 +1,7 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import { lirePlan } from '../domain/lirePlan';
+import { ALIMENTS_DE_DEPART } from './alimentsDeDepart';
 import planDeDepart from './planDeDepart.json';
 import { enregistrerPlan } from './plans';
 
@@ -8,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 3)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 4)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -27,6 +28,19 @@ export async function preparerBase(db: SQLiteDatabase) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(AJOUTS_VERSION_2);
       await db.execAsync('PRAGMA user_version = 2');
+    });
+  }
+
+  if (version < 3) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_3);
+      for (const aliment of ALIMENTS_DE_DEPART) {
+        await db.runAsync(
+          'INSERT INTO aliments (nom, quantite, unite, kcal, proteines) VALUES (?, ?, ?, ?, ?)',
+          ...aliment
+        );
+      }
+      await db.execAsync('PRAGMA user_version = 3');
     });
   }
 }
@@ -149,4 +163,9 @@ const AJOUTS_VERSION_2 = `
 
   -- Une seule série n°1 par exercice, même si j'appuie 14 fois sur le bouton
   CREATE UNIQUE INDEX une_serie_par_numero ON series (exercice_id, numero);
+`;
+
+const AJOUTS_VERSION_3 = `
+  ALTER TABLE ingredients ADD COLUMN aliment_id INTEGER REFERENCES aliments (id);
+  ALTER TABLE aliments ADD COLUMN supprime INTEGER NOT NULL DEFAULT 0;
 `;

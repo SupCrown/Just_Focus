@@ -51,3 +51,24 @@ export function lireEntier(saisie: string): number | null {
   const chiffres = saisie.replace(/\D/g, '');
   return chiffres === '' ? null : Number(chiffres);
 }
+
+// 19.75 -> "19,8" et 20 -> "20"
+export function ecrireQuantite(nombre: number): string {
+  return String(Math.round(nombre * 10) / 10).replace('.', ',');
+}
+
+// Pour remplir un champ : 22.5 -> "22,5", et rien du tout -> ""
+export function enSaisie(nombre: number | null): string {
+  return nombre === null ? '' : String(nombre).replace('.', ',');
+}
+
+// "400 g", "1 unité", "2 tranches"
+export function ecrirePortion(quantite: number, unite: string): string {
+  const pluriel = quantite >= 2 && (unite === 'unité' || unite === 'tranche') ? 's' : '';
+  return `${ecrireQuantite(quantite)}${ESPACE_COLLANT}${unite}${pluriel}`;
+}
+
+// "1 687 kcal"
+export function ecrireKcal(kcal: number): string {
+  return `${ecrireNombre(kcal)}${ESPACE_COLLANT}kcal`;
+}

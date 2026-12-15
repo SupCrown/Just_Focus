@@ -18,12 +18,12 @@ import {
 import { ecrireDate } from '../../domain/dates';
 import { Finition } from '../../domain/formats';
 import { ecrireKg, resumerFinition } from '../../domain/textes';
+import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { CarteExercice } from '../composants/CarteExercice';
 import { CaseACocher } from '../composants/CaseACocher';
 import { Ecran } from '../composants/Ecran';
 import { FormulaireFin } from '../composants/FormulaireFin';
-import { GrosBouton } from '../composants/GrosBouton';
 import { Minuteur } from '../composants/Minuteur';
 import { couleurs, polices, tailles } from '../theme';
 
@@ -44,7 +44,6 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
   const [exoChoisi, setExoChoisi] = useState<number | null>(null);
   const [finDuRepos, setFinDuRepos] = useState<number | null>(null);
   const [record, setRecord] = useState<string | null>(null);
-  const [vraimentAnnuler, setVraimentAnnuler] = useState(false);
 
   useEffect(() => {
     lireJournee(db, seance.date).then(setJournee);
@@ -84,11 +83,6 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
   }
 
   async function annuler() {
-    // Premier appui : on demande. Deuxième appui : tant pis, tu l'auras voulu.
-    if (!vraimentAnnuler) {
-      setVraimentAnnuler(true);
-      return;
-    }
     await supprimerSeance(db, seance.id);
     await onChange();
   }
@@ -152,11 +146,7 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
 
       <FormulaireFin depart={seance} douleurPrecedente={douleurPrecedente} onTerminer={terminer} />
 
-      <GrosBouton
-        texte={vraimentAnnuler ? 'Sûr ? Tout sera effacé' : 'Annuler la séance'}
-        discret
-        onPress={annuler}
-      />
+      <BoutonDanger texte="Annuler et effacer la séance" onConfirmer={annuler} />
     </Ecran>
   );
 }

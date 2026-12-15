@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { lireNombre } from '../../domain/textes';
+import { enSaisie, lireNombre } from '../../domain/textes';
 import { couleurs, polices, tailles } from '../theme';
 
 type Props = {
@@ -16,11 +16,11 @@ type Props = {
 export function ChampNombre({ nom, saisie, onChange, pas }: Props) {
   function bouger(combien: number) {
     const nombre = Math.max(0, (lireNombre(saisie) ?? 0) + combien);
-    onChange(String(nombre).replace('.', ','));
+    onChange(enSaisie(nombre));
   }
 
   return (
-    <View style={styles.bloc}>
+    <View>
       <Text style={styles.nom}>{nom}</Text>
       <View style={styles.ligne}>
         <Bouton signe="−" nom={`Baisser ${nom}`} onPress={() => bouger(-pas)} />
@@ -55,9 +55,6 @@ function Bouton({ signe, nom, onPress }: { signe: string; nom: string; onPress: 
 }
 
 const styles = StyleSheet.create({
-  bloc: {
-    flex: 1,
-  },
   nom: {
     color: couleurs.texteDiscret,
     fontSize: 14,
