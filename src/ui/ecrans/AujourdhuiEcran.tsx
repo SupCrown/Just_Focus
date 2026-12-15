@@ -1,10 +1,165 @@
-import { Ecran } from '../composants/Ecran';
-import { PancarteTravaux } from '../composants/PancarteTravaux';
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 
-export function AujourdhuiEcran() {
+import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
+import { trouverPlanDuMoment } from '../../data/plans';
+import { Bilan, lireBilanDuJour } from '../../data/repas';
+import {
+  commencerSeance,
+  rouvrirSeance,
+  Seance,
+  trouverSeanceEnCours,
+  trouverSeanceFinie,
+} from '../../data/seances';
+import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
+import { CoachPlan } from '../../domain/formats';
+import { BarreObjectif } from '../composants/BarreObjectif';
+import { Carte } from '../composants/Carte';
+import { Ecran } from '../composants/Ecran';
+import { GrosBouton } from '../composants/GrosBouton';
+import { SuiviDuJour } from '../composants/SuiviDuJour';
+import type { ListeOnglets } from '../Navigation';
+import { couleurs } from '../theme';
+import { useDateDuJour } from '../useDateDuJour';
+
+export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglets, 'Aujourdhui'>) {
+  const db = useSQLiteContext();
+  const date = useDateDuJour();
+
+  const [plan, setPlan] = useState<CoachPlan | null>(null);
+  const [bilan, setBilan] = useState<Bilan>({ kcal: 0, proteines: 0 });
+  const [journee, setJournee] = useState<Journee>(JOURNEE_VIDE);
+  const [enCours, setEnCours] = useState<Seance | null>(null);
+  const [finie, setFinie] = useState<Seance | null>(null);
+
+  const recharger = useCallback(async () => {
+    setPlan(await trouverPlanDuMoment(db, date));
+    setBilan(await lireBilanDuJour(db, date));
+    setJournee(await lireJournee(db, date));
+    setEnCours(await trouverSeanceEnCours(db));
+    setFinie(await trouverSeanceFinie(db, date));
+  }, [db, date]);
+
+  // On relit tout à chaque fois qu'on revient sur l'onglet
+  useFocusEffect(
+    useCallback(() => {
+      recharger();
+    }, [recharger])
+  );
+
+  function changerSuivi(champ: keyof Journee, valeur: number | null) {
+    // L'écran d'abord, la base ensuite : sinon la case met du temps à se cocher et on s'énerve
+    setJournee((avant) => ({ ...avant, [champ]: valeur }));
+    modifierJournee(db, date, champ, valeur);
+  }
+
+  // En attendant le plan on n'affiche rien, ça dure moins longtemps qu'un clignement d'œil
+  if (!plan) {
+    return <Ecran titre="Aujourd'hui">{null}</Ecran>;
+  }
+
+  const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
+  const ilFautBosser = jour !== undefined && jour.exercises.length > 0;
+
+  async function allerSouffrir() {
+    if (jour) await commencerSeance(db, date, jour);
+    navigation.navigate('Seance');
+  }
+
+  async function finalementPasFini(seance: Seance) {
+    await rouvrirSeance(db, seance.id);
+    navigation.navigate('Seance');
+  }
+
+  function carteSeance() {
+    if (enCours) {
+      return (
+        <Carte titre={enCours.nom} enAvant>
+          <Text style={styles.texte}>Séance en cours.</Text>
+          <GrosBouton
+            texte="Reprendre la séance"
+            onPress={() => navigation.navigate('Seance')}
+          />
+        </Carte>
+      );
+    }
+
+    if (finie) {
+      return (
+        <Carte titre={finie.nom}>
+          <Text style={styles.texte}>Séance terminée. {resumerSeance(finie)}</Text>
+          <GrosBouton
+            texte="Rouvrir la séance"
+            discret
+            onPress={() => finalementPasFini(finie)}
+          />
+        </Carte>
+      );
+    }
+
+    if (jour && ilFautBosser) {
+      return (
+        <Carte titre={jour.session} enAvant>
+          <Text style={styles.texte}>{jour.exercises.map((exo) => exo.name).join(' · ')}</Text>
+          <GrosBouton texte="Commencer la séance" onPress={allerSouffrir} />
+        </Carte>
+      );
+    }
+
+    return (
+      <Carte titre="Repos">
+        <Text style={styles.texte}>Rien à soulever aujourd'hui. Profite.</Text>
+      </Carte>
+    );
+  }
+
   return (
-    <Ecran titre="Aujourd'hui">
-      <PancarteTravaux texte="Bientôt ici : la séance du jour, les calories et les petits suivis." />
+    <Ecran titre="Aujourd'hui" sousTitre={ecrireDate(date)}>
+      {plan.coachNotes !== '' && <Text style={styles.motDuCoach}>{plan.coachNotes}</Text>}
+
+      {carteSeance()}
+
+      <Carte titre="Bouffe">
+        <BarreObjectif
+          nom="Calories"
+          valeur={bilan.kcal}
+          objectif={plan.targets.kcal}
+          unite="kcal"
+        />
+        <BarreObjectif
+          nom="Protéines"
+          valeur={bilan.proteines}
+          objectif={plan.targets.proteinG}
+          unite="g"
+          petite
+        />
+      </Carte>
+
+      <SuiviDuJour journee={journee} onChange={changerSuivi} />
     </Ecran>
   );
 }
+
+// "18 séries faites."
+function resumerSeance(seance: Seance): string {
+  const total = seance.exercices.reduce((somme, exo) => somme + exo.series.length, 0);
+  return total > 1 ? `${total} séries faites.` : `${total} série faite.`;
+}
+
+const styles = StyleSheet.create({
+  motDuCoach: {
+    color: couleurs.texteDiscret,
+    fontSize: 15,
+    lineHeight: 21,
+    marginBottom: 16,
+  },
+  texte: {
+    color: couleurs.texteDiscret,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 6,
+  },
+});

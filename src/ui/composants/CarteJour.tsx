@@ -3,21 +3,22 @@ import { StyleSheet, Text, View } from 'react-native';
 import { NOMS_DES_JOURS } from '../../domain/dates';
 import { JourPrevu } from '../../domain/formats';
 import { resumerExercice, resumerFinition } from '../../domain/textes';
-import { couleurs, polices, tailles } from '../theme';
+import { couleurs, tailles } from '../theme';
+import { Carte } from './Carte';
+import { GrosBouton } from './GrosBouton';
 
 type Props = {
   jour: JourPrevu;
   cestAujourdhui: boolean;
+  onCommencer: () => void;
 };
 
 // Un jour du programme : le nom de la séance et la liste des exercices
-export function CarteJour({ jour, cestAujourdhui }: Props) {
-  return (
-    <View style={[styles.carte, cestAujourdhui && styles.carteDuJour]}>
-      <Text style={[styles.titre, cestAujourdhui && styles.titreDuJour]}>
-        {NOMS_DES_JOURS[jour.weekday]} – {jour.session}
-      </Text>
+export function CarteJour({ jour, cestAujourdhui, onCommencer }: Props) {
+  const ilFautBosser = jour.exercises.length > 0;
 
+  return (
+    <Carte titre={`${NOMS_DES_JOURS[jour.weekday]} – ${jour.session}`} enAvant={cestAujourdhui}>
       {jour.exercises.map((exo, i) => (
         <Ligne key={i} nom={exo.name} detail={resumerExercice(exo)} />
       ))}
@@ -25,7 +26,11 @@ export function CarteJour({ jour, cestAujourdhui }: Props) {
       {jour.finishers.map((supplice, i) => (
         <Ligne key={i} nom={supplice.name} detail={resumerFinition(supplice)} />
       ))}
-    </View>
+
+      {ilFautBosser && (
+        <GrosBouton texte="Commencer" discret={!cestAujourdhui} onPress={onCommencer} />
+      )}
+    </Carte>
   );
 }
 
@@ -39,26 +44,6 @@ function Ligne({ nom, detail }: { nom: string; detail: string }) {
 }
 
 const styles = StyleSheet.create({
-  carte: {
-    backgroundColor: couleurs.fondCarte,
-    borderColor: couleurs.bordure,
-    borderWidth: tailles.bordure,
-    borderRadius: tailles.arrondi,
-    padding: tailles.marge,
-    marginBottom: tailles.marge,
-  },
-  carteDuJour: {
-    borderColor: couleurs.jauneQuiPique,
-  },
-  titre: {
-    color: couleurs.texte,
-    fontFamily: polices.titre,
-    fontSize: 22,
-    textTransform: 'uppercase',
-  },
-  titreDuJour: {
-    color: couleurs.jauneQuiPique,
-  },
   ligne: {
     flexDirection: 'row',
     justifyContent: 'space-between',

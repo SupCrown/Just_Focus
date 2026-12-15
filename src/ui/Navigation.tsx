@@ -9,7 +9,16 @@ import { ReglagesEcran } from './ecrans/ReglagesEcran';
 import { SeanceEcran } from './ecrans/SeanceEcran';
 import { couleurs, polices, tailles } from './theme';
 
-const Onglets = createBottomTabNavigator();
+// Les onglets qui existent. Aucun n'a besoin de paramètres.
+export type ListeOnglets = {
+  Aujourdhui: undefined;
+  Seance: undefined;
+  Bouffe: undefined;
+  Historique: undefined;
+  Reglages: undefined;
+};
+
+const Onglets = createBottomTabNavigator<ListeOnglets>();
 
 // On part du thème sombre déjà fait et on remplace les couleurs.
 const themeSalleDeSport = {

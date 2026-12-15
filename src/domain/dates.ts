@@ -42,3 +42,30 @@ export function jourDeLaSemaine(dateTexte: string): Jour {
   // Pour JavaScript la semaine commence le dimanche. On décale tout d'un cran.
   return JOURS[(numero + 6) % 7];
 }
+
+export function ajouterJours(dateTexte: string, nombre: number): string {
+  const [annee, mois, jour] = dateTexte.split('-').map(Number);
+  // JavaScript accepte le 35 décembre et comprend tout seul. C'est beau et inquiétant.
+  return dateEnTexte(new Date(annee, mois - 1, jour + nombre));
+}
+
+const MOIS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+// "2026-12-15" -> "Mardi 15 décembre"
+export function ecrireDate(dateTexte: string): string {
+  const [, mois, jour] = dateTexte.split('-').map(Number);
+  return `${NOMS_DES_JOURS[jourDeLaSemaine(dateTexte)]} ${jour} ${MOIS[mois - 1]}`;
+}

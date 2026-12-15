@@ -1,0 +1,207 @@
+import { SQLiteDatabase } from 'expo-sqlite';
+
+import { JourPrevu } from '../domain/formats';
+import { estUnRecord, Serie } from '../domain/progression';
+
+export type SerieFaite = Serie & { numero: number };
+
+// SQLite ne connaît pas vrai/faux, donc c'est 0 ou 1
+export type ExerciceDeSeance = {
+  id: number;
+  nom: string;
+  series_visees: number;
+  reps_visees: string;
+  kg_vises: number | null;
+  repos_s: number;
+  reserve: string;
+  echec_permis: number;
+  consigne: string;
+  series: SerieFaite[];
+};
+
+export type FinDeSeance = {
+  ressenti: string;
+  douleur: number;
+  douleur_zone: string;
+  douleur_note: string;
+};
+
+export type Seance = FinDeSeance & {
+  id: number;
+  date: string;
+  nom: string;
+  exercices: ExerciceDeSeance[];
+};
+
+// ---------- Lire ----------
+
+async function lireSeance(db: SQLiteDatabase, id: number): Promise<Seance | null> {
+  const seance = await db.getFirstAsync<Omit<Seance, 'exercices'>>(
+    'SELECT * FROM seances WHERE id = ?',
+    id
+  );
+  if (!seance) return null;
+
+  const exercices = await db.getAllAsync<Omit<ExerciceDeSeance, 'series'>>(
+    'SELECT * FROM exercices WHERE seance_id = ? ORDER BY ordre',
+    id
+  );
+
+  const complets: ExerciceDeSeance[] = [];
+  for (const exo of exercices) {
+    const series = await db.getAllAsync<SerieFaite>(
+      'SELECT numero, kg, reps FROM series WHERE exercice_id = ? ORDER BY numero',
+      exo.id
+    );
+    complets.push({ ...exo, series });
+  }
+
+  return { ...seance, exercices: complets };
+}
+
+export async function trouverSeanceEnCours(db: SQLiteDatabase): Promise<Seance | null> {
+  const ligne = await db.getFirstAsync<{ id: number }>(
+    'SELECT id FROM seances WHERE finie = 0 ORDER BY id DESC LIMIT 1'
+  );
+  return ligne ? lireSeance(db, ligne.id) : null;
+}
+
+export async function trouverSeanceFinie(db: SQLiteDatabase, date: string): Promise<Seance | null> {
+  const ligne = await db.getFirstAsync<{ id: number }>(
+    'SELECT id FROM seances WHERE finie = 1 AND date = ? ORDER BY id DESC LIMIT 1',
+    date
+  );
+  return ligne ? lireSeance(db, ligne.id) : null;
+}
+
+// La zone douloureuse de la séance d'avant, ou null si tout allait bien
+export async function trouverDouleurPrecedente(
+  db: SQLiteDatabase,
+  seanceId: number
+): Promise<string | null> {
+  const avant = await db.getFirstAsync<{ douleur: number; douleur_zone: string }>(
+    'SELECT douleur, douleur_zone FROM seances WHERE finie = 1 AND id < ? ORDER BY id DESC LIMIT 1',
+    seanceId
+  );
+  return avant?.douleur ? avant.douleur_zone : null;
+}
+
+// ---------- Pendant la séance ----------
+
+export async function commencerSeance(db: SQLiteDatabase, date: string, jour: JourPrevu) {
+  // Une seule séance à la fois. Je suis motivé, mais pas à ce point.
+  if (await trouverSeanceEnCours(db)) return;
+
+  await db.withTransactionAsync(async () => {
+    const { lastInsertRowId: seanceId } = await db.runAsync(
+      'INSERT INTO seances (date, nom) VALUES (?, ?)',
+      date,
+      jour.session
+    );
+
+    for (const [ordre, exo] of jour.exercises.entries()) {
+      await db.runAsync(
+        `INSERT INTO exercices
+          (seance_id, ordre, nom, series_visees, reps_visees, kg_vises,
+           repos_s, reserve, echec_permis, consigne)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        seanceId,
+        ordre,
+        exo.name,
+        exo.sets,
+        exo.reps,
+        exo.kg,
+        exo.restSec,
+        exo.rir,
+        exo.allowFailureLastSet ? 1 : 0,
+        exo.note
+      );
+    }
+  });
+}
+
+// Enregistre (ou corrige) une série. Répond true si c'est un record.
+export async function enregistrerSerie(
+  db: SQLiteDatabase,
+  exo: ExerciceDeSeance,
+  serie: SerieFaite
+): Promise<boolean> {
+  // Le meilleur score d'avant, sans compter la série qu'on est en train de corriger.
+  // "autres_seances" = combien de séries viennent d'un autre jour.
+  const avant = await db.getFirstAsync<{ meilleur: number; autres_seances: number }>(
+    `SELECT MAX(series.kg * series.reps) AS meilleur,
+            COUNT(CASE WHEN exercices.id != ? THEN 1 END) AS autres_seances
+     FROM series
+     JOIN exercices ON exercices.id = series.exercice_id
+     WHERE exercices.nom = ?
+       AND NOT (series.exercice_id = ? AND series.numero = ?)`,
+    exo.id,
+    exo.nom,
+    exo.id,
+    serie.numero
+  );
+
+  await db.runAsync(
+    `INSERT INTO series (exercice_id, numero, kg, reps) VALUES (?, ?, ?, ?)
+     ON CONFLICT (exercice_id, numero) DO UPDATE SET kg = excluded.kg, reps = excluded.reps`,
+    exo.id,
+    serie.numero,
+    serie.kg,
+    serie.reps
+  );
+
+  // Sans autre séance pour comparer, pas de record : battre ma série d'il y a 2 minutes, ça compte pas
+  return estUnRecord(serie, avant && avant.autres_seances > 0 ? avant.meilleur : null);
+}
+
+// Machine occupée par quelqu'un qui regarde son téléphone : l'exo part à la fin de la liste
+export async function repousserExercice(db: SQLiteDatabase, seanceId: number, exoId: number) {
+  await db.runAsync(
+    `UPDATE exercices
+     SET ordre = (SELECT MAX(ordre) + 1 FROM exercices WHERE seance_id = ?)
+     WHERE id = ?`,
+    seanceId,
+    exoId
+  );
+}
+
+// ---------- Finir ----------
+
+export async function terminerSeance(db: SQLiteDatabase, seanceId: number, fin: FinDeSeance) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE seances
+       SET finie = 1, ressenti = ?, douleur = ?, douleur_zone = ?, douleur_note = ?
+       WHERE id = ?`,
+      fin.ressenti,
+      fin.douleur,
+      fin.douleur_zone,
+      fin.douleur_note,
+      seanceId
+    );
+
+    // Aucune série = exercice sauté. Ça sera écrit dans l'export, impossible de tricher.
+    await db.runAsync(
+      `UPDATE exercices
+       SET saute = NOT EXISTS (SELECT 1 FROM series WHERE series.exercice_id = exercices.id)
+       WHERE seance_id = ?`,
+      seanceId
+    );
+  });
+}
+
+// Pour quand j'appuie sur "Terminer" avec le coude
+export async function rouvrirSeance(db: SQLiteDatabase, seanceId: number) {
+  await db.runAsync('UPDATE seances SET finie = 0 WHERE id = ?', seanceId);
+}
+
+export async function supprimerSeance(db: SQLiteDatabase, seanceId: number) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'DELETE FROM series WHERE exercice_id IN (SELECT id FROM exercices WHERE seance_id = ?)',
+      seanceId
+    );
+    await db.runAsync('DELETE FROM exercices WHERE seance_id = ?', seanceId);
+    await db.runAsync('DELETE FROM seances WHERE id = ?', seanceId);
+  });
+}

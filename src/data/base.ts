@@ -8,8 +8,8 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 2)" en dessous,
-// et surtout NE PAS toucher à la version 1, sinon adieu mes records au squat.
+// Pour changer les tables plus tard : ajouter un "if (version < 3)" en dessous,
+// et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const version = ligne?.user_version ?? 0;
@@ -20,6 +20,13 @@ export async function preparerBase(db: SQLiteDatabase) {
       await db.execAsync(TABLES_VERSION_1);
       await enregistrerPlan(db, lirePlan(planDeDepart));
       await db.execAsync('PRAGMA user_version = 1');
+    });
+  }
+
+  if (version < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_2);
+      await db.execAsync('PRAGMA user_version = 2');
     });
   }
 }
@@ -131,4 +138,15 @@ const TABLES_VERSION_1 = `
     cle TEXT PRIMARY KEY,
     valeur TEXT NOT NULL
   );
+`;
+
+// J'avais oublié le temps de repos. Dans une app de muscu. Voilà.
+const AJOUTS_VERSION_2 = `
+  ALTER TABLE exercices ADD COLUMN repos_s INTEGER NOT NULL DEFAULT 90;
+  ALTER TABLE exercices ADD COLUMN reserve TEXT NOT NULL DEFAULT '2-3';
+  ALTER TABLE exercices ADD COLUMN echec_permis INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE exercices ADD COLUMN consigne TEXT NOT NULL DEFAULT '';
+
+  -- Une seule série n°1 par exercice, même si j'appuie 14 fois sur le bouton
+  CREATE UNIQUE INDEX une_serie_par_numero ON series (exercice_id, numero);
 `;
