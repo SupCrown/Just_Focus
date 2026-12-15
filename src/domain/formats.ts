@@ -155,3 +155,8 @@ export type CoachExport = z.infer<typeof formatExport>;
 export type JourPrevu = CoachPlan['days'][number];
 export type ExercicePrevu = JourPrevu['exercises'][number];
 export type Finition = JourPrevu['finishers'][number];
+
+// Un jour avec juste du cardio n'est PAS un jour de repos. Désolé.
+export function estUnJourDeRepos(jour: JourPrevu): boolean {
+  return jour.exercises.length === 0 && jour.finishers.length === 0;
+}

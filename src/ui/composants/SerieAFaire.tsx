@@ -44,7 +44,11 @@ export function SerieAFaire({ numero, kgDepart, repsDepart, onValider }: Props) 
           <ChampNombre nom="Reps" saisie={reps} onChange={setReps} pas={1} />
         </View>
       </View>
-      {rate && <Text style={styles.erreur}>Il faut une charge et un nombre de reps entier.</Text>}
+      {rate && (
+        <Text style={styles.erreur}>
+          Il faut une charge (0 si c'est sans poids) et un nombre de reps entier.
+        </Text>
+      )}
       <GrosBouton texte="Valider la série" onPress={valider} />
     </View>
   );

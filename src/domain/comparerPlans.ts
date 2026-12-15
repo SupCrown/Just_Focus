@@ -1,5 +1,5 @@
 import { ecrireDateCourte } from './dates';
-import { CoachPlan } from './formats';
+import { CoachPlan, estUnJourDeRepos } from './formats';
 import { compter } from './textes';
 
 type Comparaison = { seances: number; hausses: number; baisses: number };
@@ -9,7 +9,7 @@ export function comparerPlans(nouveau: CoachPlan, actuel: CoachPlan): Comparaiso
   const resultat: Comparaison = { seances: 0, hausses: 0, baisses: 0 };
 
   for (const jour of nouveau.days) {
-    if (jour.exercises.length > 0) resultat.seances++;
+    if (!estUnJourDeRepos(jour)) resultat.seances++;
     const jourActuel = actuel.days.find((j) => j.session === jour.session);
 
     for (const exo of jour.exercises) {

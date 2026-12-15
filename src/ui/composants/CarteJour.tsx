@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { NOMS_DES_JOURS } from '../../domain/dates';
-import { JourPrevu } from '../../domain/formats';
+import { estUnJourDeRepos, JourPrevu } from '../../domain/formats';
 import { resumerExercice, resumerFinition } from '../../domain/textes';
 import { couleurs, tailles } from '../theme';
 import { Carte } from './Carte';
@@ -15,8 +15,6 @@ type Props = {
 
 // Un jour du programme : le nom de la séance et la liste des exercices
 export function CarteJour({ jour, cestAujourdhui, onCommencer }: Props) {
-  const ilFautBosser = jour.exercises.length > 0;
-
   return (
     <Carte titre={`${NOMS_DES_JOURS[jour.weekday]} – ${jour.session}`} enAvant={cestAujourdhui}>
       {jour.exercises.map((exo, i) => (
@@ -27,7 +25,7 @@ export function CarteJour({ jour, cestAujourdhui, onCommencer }: Props) {
         <Ligne key={i} nom={supplice.name} detail={resumerFinition(supplice)} />
       ))}
 
-      {ilFautBosser && (
+      {!estUnJourDeRepos(jour) && (
         <GrosBouton texte="Commencer" discret={!cestAujourdhui} onPress={onCommencer} />
       )}
     </Carte>

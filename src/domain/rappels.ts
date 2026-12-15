@@ -1,5 +1,5 @@
 import { ajouterJours, Jour, JOURS } from './dates';
-import { CoachPlan } from './formats';
+import { CoachPlan, estUnJourDeRepos } from './formats';
 
 export type CleRappel =
   | 'gourde1'
@@ -68,7 +68,7 @@ export function prevoirNotifs(
   if (rappels.salle.actif && plan) {
     const { heure, minute } = rappels.salle;
     for (const jour of plan.days) {
-      if (jour.exercises.length === 0) continue;
+      if (estUnJourDeRepos(jour)) continue;
       notifs.push({
         id: `salle-${jour.weekday}`,
         texte: `Salle : ${jour.session}`,

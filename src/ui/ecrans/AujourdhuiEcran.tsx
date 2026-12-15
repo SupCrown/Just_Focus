@@ -18,7 +18,7 @@ import {
 } from '../../data/seances';
 import { Bilan } from '../../domain/bouffe';
 import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
-import { CoachPlan } from '../../domain/formats';
+import { CoachPlan, estUnJourDeRepos } from '../../domain/formats';
 import { compter } from '../../domain/textes';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
@@ -73,7 +73,6 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   }
 
   const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
-  const ilFautBosser = jour !== undefined && jour.exercises.length > 0;
 
   async function allerSouffrir() {
     if (jour) await commencerSeance(db, date, jour);
@@ -111,10 +110,11 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
       );
     }
 
-    if (jour && ilFautBosser) {
+    if (jour && !estUnJourDeRepos(jour)) {
+      const programme = [...jour.exercises, ...jour.finishers].map((truc) => truc.name);
       return (
         <Carte titre={jour.session} enAvant>
-          <Text style={styles.texte}>{jour.exercises.map((exo) => exo.name).join(' · ')}</Text>
+          <Text style={styles.texte}>{programme.join(' · ')}</Text>
           <GrosBouton texte="Commencer la séance" onPress={allerSouffrir} />
         </Carte>
       );
