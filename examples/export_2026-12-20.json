@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "type": "export",
+  "user": { "name": "Camille Muscle", "age": 30, "heightCm": 175 },
+  "period": { "from": "2026-12-14", "to": "2026-12-20" },
+  "targets": { "kcal": 2200, "proteinG": 140 },
+  "bodyweight": [
+    { "date": "2026-12-15", "kg": 75.5 }
+  ],
+  "workouts": [
+    {
+      "date": "2026-12-14",
+      "session": "Jambes",
+      "exercises": [
+        {
+          "name": "Squat",
+          "target": { "sets": 3, "reps": "6-8", "kg": 80 },
+          "sets": [ { "kg": 80, "reps": 8 }, { "kg": 80, "reps": 8 }, { "kg": 80, "reps": 7 } ],
+          "skipped": false
+        },
+        { "name": "Leg curl", "target": { "sets": 3, "reps": "12", "kg": null }, "sets": [], "skipped": true }
+      ],
+      "feeling": "Bonne séance, les escaliers du retour un peu moins",
+      "pain": { "has": false, "zone": "", "note": "" }
+    }
+  ],
+  "meals": [
+    {
+      "date": "2026-12-15",
+      "type": "midi",
+      "items": [ { "food": "Riz cuit", "qty": 250, "unit": "g" }, { "food": "Œuf", "qty": 2, "unit": "unité" } ],
+      "kcal": 475,
+      "proteinG": 19.8,
+      "validated": true
+    }
+  ],
+  "daily": [
+    { "date": "2026-12-15", "steps": 8200, "waterBottles": 4, "creatine": true, "cardioMin": 15, "sleepH": 8, "energy": 3, "mood": 4, "note": "" },
+    { "date": "2026-12-16", "steps": null, "waterBottles": 2, "creatine": false, "cardioMin": null, "sleepH": null, "energy": null, "mood": null, "note": "" }
+  ]
+}

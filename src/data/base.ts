@@ -1,0 +1,134 @@
+import { SQLiteDatabase } from 'expo-sqlite';
+
+import { lirePlan } from '../domain/lirePlan';
+import planDeDepart from './planDeDepart.json';
+import { enregistrerPlan } from './plans';
+
+export const NOM_DE_LA_BASE = 'just_focus.db';
+
+// Lancé à chaque ouverture de l'app.
+// user_version est un numéro gardé par SQLite : 0 = base toute neuve.
+// Pour changer les tables plus tard : ajouter un "if (version < 2)" en dessous,
+// et surtout NE PAS toucher à la version 1, sinon adieu mes records au squat.
+export async function preparerBase(db: SQLiteDatabase) {
+  const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const version = ligne?.user_version ?? 0;
+
+  if (version < 1) {
+    // Tout passe ou rien ne passe : pas de base à moitié construite
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(TABLES_VERSION_1);
+      await enregistrerPlan(db, lirePlan(planDeDepart));
+      await db.execAsync('PRAGMA user_version = 1');
+    });
+  }
+}
+
+const TABLES_VERSION_1 = `
+  -- Les programmes. On garde le fichier entier, et on n'efface jamais les anciens.
+  CREATE TABLE plans (
+    id INTEGER PRIMARY KEY,
+    semaine TEXT NOT NULL,
+    contenu TEXT NOT NULL,
+    ajoute_le TEXT NOT NULL
+  );
+
+  -- La salle : une séance contient des exercices, un exercice contient des séries
+  CREATE TABLE seances (
+    id INTEGER PRIMARY KEY,
+    date TEXT NOT NULL,
+    nom TEXT NOT NULL,
+    finie INTEGER NOT NULL DEFAULT 0,
+    ressenti TEXT NOT NULL DEFAULT '',
+    douleur INTEGER NOT NULL DEFAULT 0,
+    douleur_zone TEXT NOT NULL DEFAULT '',
+    douleur_note TEXT NOT NULL DEFAULT ''
+  );
+
+  CREATE TABLE exercices (
+    id INTEGER PRIMARY KEY,
+    seance_id INTEGER NOT NULL REFERENCES seances (id),
+    ordre INTEGER NOT NULL,
+    nom TEXT NOT NULL,
+    series_visees INTEGER NOT NULL,
+    reps_visees TEXT NOT NULL,
+    kg_vises REAL,
+    saute INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE series (
+    id INTEGER PRIMARY KEY,
+    exercice_id INTEGER NOT NULL REFERENCES exercices (id),
+    numero INTEGER NOT NULL,
+    kg REAL NOT NULL,
+    reps INTEGER NOT NULL
+  );
+
+  -- La bouffe. Les valeurs sont pour "quantite" + "unite" (100 g, 1 tranche...)
+  CREATE TABLE aliments (
+    id INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL,
+    quantite REAL NOT NULL,
+    unite TEXT NOT NULL,
+    kcal REAL NOT NULL,
+    proteines REAL NOT NULL,
+    glucides REAL,
+    lipides REAL
+  );
+
+  CREATE TABLE repas (
+    id INTEGER PRIMARY KEY,
+    date TEXT NOT NULL,
+    type TEXT NOT NULL,
+    valide INTEGER NOT NULL DEFAULT 0
+  );
+
+  -- On recopie le nom et les calories ici : si je corrige un aliment demain,
+  -- ce que j'ai mangé hier ne change pas. Malheureusement.
+  CREATE TABLE ingredients (
+    id INTEGER PRIMARY KEY,
+    repas_id INTEGER NOT NULL REFERENCES repas (id),
+    nom TEXT NOT NULL,
+    quantite REAL NOT NULL,
+    unite TEXT NOT NULL,
+    kcal REAL NOT NULL,
+    proteines REAL NOT NULL
+  );
+
+  CREATE TABLE favoris (
+    id INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL
+  );
+
+  CREATE TABLE favoris_ingredients (
+    id INTEGER PRIMARY KEY,
+    favori_id INTEGER NOT NULL REFERENCES favoris (id),
+    aliment_id INTEGER NOT NULL REFERENCES aliments (id),
+    quantite REAL NOT NULL
+  );
+
+  -- Le suivi : une ligne par jour. Vide (NULL) = pas rempli.
+  CREATE TABLE journees (
+    date TEXT PRIMARY KEY,
+    creatine INTEGER NOT NULL DEFAULT 0,
+    gourdes INTEGER NOT NULL DEFAULT 0,
+    gainage INTEGER NOT NULL DEFAULT 0,
+    pas INTEGER,
+    cardio_min INTEGER,
+    sommeil_h REAL,
+    energie INTEGER,
+    moral INTEGER,
+    note TEXT NOT NULL DEFAULT ''
+  );
+
+  CREATE TABLE mesures (
+    date TEXT PRIMARY KEY,
+    poids_kg REAL,
+    tour_de_taille_cm REAL
+  );
+
+  CREATE TABLE reglages (
+    cle TEXT PRIMARY KEY,
+    valeur TEXT NOT NULL
+  );
+`;

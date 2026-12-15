@@ -1,9 +1,11 @@
 import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed/700Bold';
 import { useFonts } from 'expo-font';
+import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { NOM_DE_LA_BASE, preparerBase } from './src/data/base';
 import { Navigation } from './src/ui/Navigation';
 import { couleurs } from './src/ui/theme';
 
@@ -17,7 +19,9 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <Navigation />
+      <SQLiteProvider databaseName={NOM_DE_LA_BASE} onInit={preparerBase}>
+        <Navigation />
+      </SQLiteProvider>
       <StatusBar style="light" />
     </SafeAreaProvider>
   );

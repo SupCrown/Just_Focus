@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "type": "plan",
+  "weekStart": "2026-12-21",
+  "targets": { "kcal": 2200, "proteinG": 140 },
+  "days": [
+    {
+      "weekday": "monday",
+      "session": "Jambes",
+      "exercises": [
+        { "name": "Squat", "sets": 3, "reps": "6-8", "kg": 85, "restSec": 120, "rir": "2-3", "allowFailureLastSet": false, "note": "Barres de sécurité + ceinture" },
+        { "name": "Leg curl", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "Charge à caler" }
+      ],
+      "finishers": [ { "name": "Gainage", "sets": 3, "durationSec": 30, "restSec": 30 }, { "name": "Cardio : marche en pente", "durationMin": 15, "note": "Pente 10-12 %, 5 km/h" } ]
+    },
+    { "weekday": "thursday", "session": "Repos", "exercises": [] }
+  ],
+  "coachNotes": "Texte libre affiché en haut de l'écran Aujourd'hui pendant la semaine."
+}

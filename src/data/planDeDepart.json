@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "type": "plan",
+  "weekStart": "2026-12-14",
+  "targets": { "kcal": 2350, "proteinG": 160 },
+  "days": [
+    {
+      "weekday": "monday",
+      "session": "Jambes",
+      "exercises": [
+        { "name": "Squat", "sets": 3, "reps": "6-8", "kg": 100, "restSec": 120, "rir": "2-3", "allowFailureLastSet": false, "note": "100-110 kg. Barres de sécurité + ceinture" },
+        { "name": "Presse", "sets": 3, "reps": "12", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Leg curl", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Leg extension", "sets": 2, "reps": "15", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Fentes marchées", "sets": 2, "reps": "10", "kg": 10, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "10 par jambe, 10-12 kg par main" },
+        { "name": "Mollets debout", "sets": 3, "reps": "15", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" }
+      ],
+      "finishers": [ { "name": "Gainage", "sets": 3, "durationSec": 30, "restSec": 30 }, { "name": "Cardio : marche en pente", "durationMin": 15, "note": "Pente 10-12 %, 5 km/h" } ]
+    },
+    {
+      "weekday": "tuesday",
+      "session": "Pecs/épaules",
+      "exercises": [
+        { "name": "Développé couché", "sets": 4, "reps": "8", "kg": 65, "restSec": 120, "rir": "2-3", "allowFailureLastSet": false, "note": "65-70 kg. Dernière série : max de reps propres" },
+        { "name": "Développé incliné haltères", "sets": 3, "reps": "10", "kg": 22, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "22-24 kg par main" },
+        { "name": "Shoulder press haltères", "sets": 3, "reps": "10", "kg": 18, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "18-20 kg par main" },
+        { "name": "Élévations latérales", "sets": 4, "reps": "15", "kg": 8, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "8-10 kg par main" },
+        { "name": "Pec fly", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Extension triceps corde", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" }
+      ],
+      "finishers": [ { "name": "Gainage", "sets": 3, "durationSec": 30, "restSec": 30 }, { "name": "Cardio : rameur", "durationMin": 15 } ]
+    },
+    {
+      "weekday": "wednesday",
+      "session": "Dos/bras",
+      "exercises": [
+        { "name": "Tirage vertical large", "sets": 4, "reps": "10", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Rowing assis", "sets": 4, "reps": "10", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Rowing haltère", "sets": 3, "reps": "10", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "10 par bras" },
+        { "name": "Face pull", "sets": 3, "reps": "15", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Curl haltères", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Curl marteau", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Extension nuque haltère", "sets": 3, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" }
+      ],
+      "finishers": [ { "name": "Gainage", "sets": 3, "durationSec": 30, "restSec": 30 }, { "name": "Cardio : marche en pente", "durationMin": 15, "note": "Pente 10-12 %, 5 km/h" } ]
+    },
+    { "weekday": "thursday", "session": "Repos", "exercises": [] },
+    {
+      "weekday": "friday",
+      "session": "Fessiers",
+      "exercises": [
+        { "name": "Hip thrust", "sets": 4, "reps": "10", "kg": null, "restSec": 120, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Soulevé de terre roumain", "sets": 3, "reps": "10", "kg": null, "restSec": 120, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Fentes bulgares", "sets": 3, "reps": "10", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "10 par jambe" },
+        { "name": "Abducteurs", "sets": 3, "reps": "15", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "" },
+        { "name": "Kickback poulie", "sets": 2, "reps": "15", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "15 par jambe" }
+      ],
+      "finishers": [ { "name": "Gainage", "sets": 3, "durationSec": 30, "restSec": 30 }, { "name": "Cardio : rameur", "durationMin": 15 } ]
+    },
+    {
+      "weekday": "saturday",
+      "session": "Rappel",
+      "exercises": [
+        { "name": "Développé couché", "sets": 3, "reps": "8", "kg": 65, "restSec": 120, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Tirage vertical large", "sets": 3, "reps": "10", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Presse", "sets": 3, "reps": "12", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Shoulder press haltères", "sets": 3, "reps": "10", "kg": 18, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Rowing assis", "sets": 3, "reps": "10", "kg": null, "restSec": 90, "rir": "2-3", "allowFailureLastSet": false, "note": "" },
+        { "name": "Curl haltères", "sets": 2, "reps": "12", "kg": null, "restSec": 0, "rir": "2-3", "allowFailureLastSet": true, "note": "Superset : enchaîne direct avec les triceps" },
+        { "name": "Extension triceps corde", "sets": 2, "reps": "12", "kg": null, "restSec": 60, "rir": "2-3", "allowFailureLastSet": true, "note": "Superset avec le curl" }
+      ],
+      "finishers": [ { "name": "Gainage", "sets": 3, "durationSec": 30, "restSec": 30 }, { "name": "Cardio : marche en pente", "durationMin": 15, "note": "Pente 10-12 %, 5 km/h" } ]
+    },
+    { "weekday": "sunday", "session": "Repos", "exercises": [] }
+  ],
+  "coachNotes": "Semaine de reprise : garde 2-3 reps en réserve sur les gros exos. Échec autorisé seulement sur la dernière série des exos d'isolation."
+}

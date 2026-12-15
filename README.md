@@ -17,5 +17,8 @@ Ensuite, scanner le QR code avec Expo Go (téléphone et PC sur le même Wi-Fi).
 
 ## Les dossiers
 
+- `src/domain` : les règles et les formats, sans écran ni base de données
+- `src/data` : la base SQLite et le programme de départ
 - `src/ui` : ce qu'on voit (écrans, composants, couleurs)
 - `src/ui/theme.ts` : les couleurs et les tailles, tout est au même endroit
+- `examples` : un exemple de chaque fichier échangé (valeurs inventées)
