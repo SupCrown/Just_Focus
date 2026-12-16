@@ -2,15 +2,15 @@
 
 Mon app perso pour la salle et la bouffe. Le but : ne plus avoir à réfléchir en arrivant à la salle.
 
-Tout reste sur le téléphone : pas de compte, pas de serveur, pas de pub, pas de sauvegarde automatique chez Google. Si je perds mon téléphone, je perds tout. Mais au moins personne ne sait combien je pèse.
+Tout reste sur le téléphone : pas de compte, pas de serveur, pas de pub, pas de sauvegarde automatique chez Google. Du coup il y a un bouton **Sauvegarder tout** dans les réglages, et il faut y penser tout seul. Mais au moins personne ne sait combien je pèse.
 
 ## Ce que ça fait
 
-- **Aujourd'hui** : la séance du jour, les calories, l'eau, les pas, le poids et le check-in du soir
-- **Séance** : les séries, le minuteur de repos, l'échauffement, les records
-- **Bouffe** : les repas, les aliments, les favoris
-- **Historique** : les courbes et les anciennes séances
-- **Réglages** : les objectifs, les rappels, l'export et l'import
+- **Aujourd'hui** : la semaine d'un coup d'œil, la séance du jour, les calories, l'eau, le poids et le check-in du soir
+- **Séance** : les charges de la dernière fois, les disques à mettre, le minuteur de repos, les records et le bilan
+- **Bouffe** : les repas, les favoris, « comme la veille » et des idées quand il manque des protéines
+- **Historique** : les courbes, les records et les anciennes séances
+- **Réglages** : les objectifs, les rappels, l'export, l'import et la sauvegarde complète
 
 ## Lancer l'app sur son téléphone
 
@@ -36,7 +36,7 @@ npx eas-cli build --platform android --profile apk
 
 La première fois, répondre oui pour créer le projet et la clé de signature. À la fin il y a un lien : l'ouvrir sur le téléphone, télécharger l'APK et accepter l'installation.
 
-Les données d'Expo Go ne suivent pas dans la vraie app, donc autant passer à l'APK avant d'avoir 6 mois de records.
+Pour passer d'Expo Go à la vraie app sans rien perdre : **Sauvegarder tout** dans l'une, **Restaurer** dans l'autre.
 
 ## Échanger avec le coach
 
