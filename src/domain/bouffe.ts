@@ -34,6 +34,15 @@ export const NOMS_DES_REPAS: Record<TypeDeRepas, string> = {
   autre: 'Autre',
 };
 
+// Des noms d'icônes de Material Community Icons
+export const ICONES_DES_REPAS: Record<TypeDeRepas, string> = {
+  'petit-dej': 'coffee',
+  midi: 'white-balance-sunny',
+  collation: 'food-apple',
+  soir: 'weather-night',
+  autre: 'silverware-fork-knife',
+};
+
 // Le produit en croix. Le seul truc du collège qui me sert tous les jours.
 export function servir(aliment: Aliment, quantite: number): Ingredient {
   const portion = quantite / aliment.quantite;
@@ -92,4 +101,21 @@ export function repasProbable(heure: number): TypeDeRepas {
   if (heure < 15) return 'midi';
   if (heure < 18) return 'collation';
   return 'soir';
+}
+
+export type Idee = { nom: string; quantite: number; unite: Unite };
+
+// "Il te manque 30 g de protéines" -> 300 g de skyr, ou 140 g de poulet.
+// Seulement des aliments maigres, sinon la réponse serait toujours le beurre de cacahuète.
+export function ideesDeProteines(aliments: Aliment[], manque: number): Idee[] {
+  // Trop peu : on s'en fiche. Trop : c'est le matin, il reste toute la journée.
+  if (manque < 5 || manque > 60) return [];
+
+  const maigres = aliments.filter((a) => a.unite === 'g' && a.proteines * 4 >= a.kcal * 0.6);
+
+  return maigres.slice(0, 2).map((a) => ({
+    nom: a.nom,
+    quantite: Math.ceil(((manque / a.proteines) * a.quantite) / 10) * 10,
+    unite: a.unite,
+  }));
 }
