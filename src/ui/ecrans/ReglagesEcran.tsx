@@ -21,6 +21,7 @@ import { CleRappel, NOMS_DES_RAPPELS, Rappel, Rappels } from '../../domain/rappe
 import { enSaisie, lireEntier, lireNombre } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
 import { CarteCoach } from '../composants/CarteCoach';
+import { CarteSauvegarde } from '../composants/CarteSauvegarde';
 import { ChampTexte } from '../composants/ChampTexte';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
@@ -102,10 +103,13 @@ export function ReglagesEcran() {
       </Carte>
 
       <CarteProfil
+        // Même astuce : une restauration change le profil, donc on repart de zéro
         key={`${infos.profil.prenom}-${infos.profil.age}-${infos.profil.taille}`}
         depart={infos.profil}
         onEnregistrer={(profil) => ecrireProfil(db, profil)}
       />
+
+      <CarteSauvegarde onRestauree={recharger} />
     </Ecran>
   );
 }

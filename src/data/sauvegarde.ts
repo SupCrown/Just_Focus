@@ -1,0 +1,94 @@
+import { SQLiteDatabase } from 'expo-sqlite';
+
+import { aujourdhui } from '../domain/dates';
+
+// Toutes les tables. Si j'en ajoute une un jour et que je l'oublie ici,
+// je m'en rendrai compte le jour où je casserai mon téléphone. Donc : NE PAS OUBLIER.
+// L'ordre compte : une table vient toujours après celles dont elle a besoin.
+const TABLES = [
+  'plans',
+  'seances',
+  'exercices',
+  'series',
+  'aliments',
+  'repas',
+  'ingredients',
+  'favoris',
+  'favoris_ingredients',
+  'journees',
+  'mesures',
+  'reglages',
+];
+
+type Ligne = Record<string, string | number | null>;
+
+export type Sauvegarde = {
+  type: 'sauvegarde';
+  version: number;
+  date: string;
+  tables: Record<string, Ligne[]>;
+};
+
+async function lireVersion(db: SQLiteDatabase): Promise<number> {
+  const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  return ligne?.user_version ?? 0;
+}
+
+// Copie absolument tout dans un seul objet
+export async function toutSauvegarder(db: SQLiteDatabase): Promise<Sauvegarde> {
+  const tables: Record<string, Ligne[]> = {};
+  for (const table of TABLES) {
+    tables[table] = await db.getAllAsync<Ligne>(`SELECT * FROM ${table}`);
+  }
+  return { type: 'sauvegarde', version: await lireVersion(db), date: aujourdhui(), tables };
+}
+
+// Vérifie que le fichier est bien une sauvegarde de cette app
+export async function lireSauvegarde(db: SQLiteDatabase, texte: string): Promise<Sauvegarde> {
+  let contenu: Partial<Sauvegarde> | null = null;
+  try {
+    contenu = JSON.parse(texte);
+  } catch {
+    // On laisse null, le message juste en dessous suffit
+  }
+
+  const toutEstLa =
+    contenu?.type === 'sauvegarde' &&
+    typeof contenu.version === 'number' &&
+    TABLES.every((table) => Array.isArray(contenu.tables?.[table]));
+
+  if (!toutEstLa) {
+    throw new Error("Ce fichier n'est pas une sauvegarde de Just Focus, ou il est abîmé.");
+  }
+  if (contenu!.version! > (await lireVersion(db))) {
+    throw new Error("Cette sauvegarde vient d'une version plus récente. Mets l'app à jour d'abord.");
+  }
+  return contenu as Sauvegarde;
+}
+
+// Vide tout et remet la sauvegarde à la place.
+// Si quoi que ce soit plante, la transaction annule tout et rien n'est perdu.
+export async function toutRestaurer(db: SQLiteDatabase, sauvegarde: Sauvegarde) {
+  await db.withTransactionAsync(async () => {
+    // On vide à l'envers : les séries avant les exercices, les exercices avant les séances...
+    // Sinon SQLite râle, et il a raison.
+    for (const table of TABLES.slice().reverse()) {
+      await db.runAsync(`DELETE FROM ${table}`);
+    }
+
+    for (const table of TABLES) {
+      const infos = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+      const colonnesConnues = infos.map((c) => c.name);
+
+      for (const ligne of sauvegarde.tables[table]) {
+        // On ne garde que les colonnes qui existent vraiment : le fichier vient de dehors
+        const colonnes = Object.keys(ligne).filter((c) => colonnesConnues.includes(c));
+        const trous = colonnes.map(() => '?').join(', ');
+        await db.runAsync(
+          `INSERT INTO ${table} (${colonnes.join(', ')}) VALUES (${trous})`,
+          ...colonnes.map((c) => ligne[c])
+        );
+      }
+    }
+  });
+}
