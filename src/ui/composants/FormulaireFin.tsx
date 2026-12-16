@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { FinDeSeance } from '../../data/seances';
-import { couleurs } from '../theme';
+import { textes } from '../theme';
 import { Carte } from './Carte';
 import { CaseACocher } from './CaseACocher';
 import { ChampTexte } from './ChampTexte';
@@ -27,10 +27,12 @@ const ZONES = [
 type Props = {
   depart: FinDeSeance;
   douleurPrecedente: string | null;
+  // Toutes les séries sont faites ? Alors "Terminer" devient le bouton principal
+  toutEstFait: boolean;
   onTerminer: (fin: FinDeSeance) => void;
 };
 
-export function FormulaireFin({ depart, douleurPrecedente, onTerminer }: Props) {
+export function FormulaireFin({ depart, douleurPrecedente, toutEstFait, onTerminer }: Props) {
   const [ressenti, setRessenti] = useState(depart.ressenti);
   const [mal, setMal] = useState(depart.douleur === 1);
   const [zone, setZone] = useState(depart.douleur_zone);
@@ -53,7 +55,7 @@ export function FormulaireFin({ depart, douleurPrecedente, onTerminer }: Props) 
   }
 
   return (
-    <Carte titre="Fin de séance">
+    <Carte titre="Fin de séance" icone="flag-checkered">
       <ChampTexte nom="Ressenti (facultatif)" saisie={ressenti} onChange={setRessenti} roman />
 
       <CaseACocher texte="J'ai eu mal quelque part" cochee={mal} onPress={() => setMal(!mal)} />
@@ -66,7 +68,7 @@ export function FormulaireFin({ depart, douleurPrecedente, onTerminer }: Props) 
             onChoisir={setZone}
           />
 
-          {zoneOubliee && zone === '' && <Text style={styles.alerte}>Choisis où tu as mal.</Text>}
+          {zoneOubliee && zone === '' && <Text style={textes.alerte}>Choisis où tu as mal.</Text>}
 
           <ChampTexte nom="Détail (facultatif)" saisie={note} onChange={setNote} roman />
         </>
@@ -74,21 +76,17 @@ export function FormulaireFin({ depart, douleurPrecedente, onTerminer }: Props) 
 
       {/* Pas de blague ici. Si ça s'affiche, il faut vraiment écouter. */}
       {encoreLaMemeDouleur && (
-        <Text style={styles.alerte}>
+        <Text style={textes.alerte}>
           Douleur répétée : lève le pied et parles-en à un médecin.
         </Text>
       )}
 
-      <GrosBouton texte="Terminer la séance" onPress={terminer} />
+      <GrosBouton
+        texte="Terminer la séance"
+        icone="flag-checkered"
+        style={toutEstFait ? 'jaune' : 'gris'}
+        onPress={terminer}
+      />
     </Carte>
   );
 }
-
-const styles = StyleSheet.create({
-  alerte: {
-    color: couleurs.jauneQuiPique,
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginTop: 12,
-  },
-});

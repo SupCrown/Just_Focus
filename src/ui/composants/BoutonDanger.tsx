@@ -14,7 +14,8 @@ export function BoutonDanger({ texte, onConfirmer }: Props) {
   return (
     <GrosBouton
       texte={vraimentSur ? 'Sûr ? Appuie encore' : texte}
-      discret
+      icone={vraimentSur ? 'alert' : 'trash-can-outline'}
+      style={vraimentSur ? 'gris' : 'texte'}
       onPress={() => (vraimentSur ? onConfirmer() : setVraimentSur(true))}
     />
   );

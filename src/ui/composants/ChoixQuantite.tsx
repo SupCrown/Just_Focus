@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Ingredient, quantiteDeBase, resservir } from '../../domain/bouffe';
 import { ecrireKcal, ecrireQuantite, enSaisie, lireNombre } from '../../domain/textes';
-import { couleurs } from '../theme';
+import { textes } from '../theme';
 import { Carte } from './Carte';
 import { ChampNombre } from './ChampNombre';
 import { GrosBouton } from './GrosBouton';
@@ -26,31 +26,38 @@ export function ChoixQuantite({ ingredient, onRetirer, onValider, onAnnuler }: P
 
   return (
     <Carte titre={ingredient.nom} enAvant>
-      <ChampNombre
-        nom={`Quantité (${ingredient.unite})`}
-        saisie={saisie}
-        onChange={setSaisie}
-        pas={enGros ? 10 : 1}
-      />
-      <Text style={styles.calcul}>
+      <View style={styles.champ}>
+        <ChampNombre
+          nom={`Quantité (${ingredient.unite})`}
+          saisie={saisie}
+          onChange={setSaisie}
+          pas={enGros ? 10 : 1}
+        />
+      </View>
+      <Text style={[textes.courant, styles.calcul]}>
         {servi
           ? `${ecrireKcal(servi.kcal)} · ${ecrireQuantite(servi.proteines)} g de protéines`
           : 'Mets une quantité'}
       </Text>
 
       {servi && (
-        <GrosBouton texte={onRetirer ? 'OK' : 'Ajouter au repas'} onPress={() => onValider(servi)} />
+        <GrosBouton
+          texte={onRetirer ? 'OK' : 'Ajouter au repas'}
+          icone={onRetirer ? 'check-bold' : 'plus'}
+          onPress={() => onValider(servi)}
+        />
       )}
-      {onRetirer && <GrosBouton texte="Retirer du repas" discret onPress={onRetirer} />}
-      <GrosBouton texte="Annuler" discret onPress={onAnnuler} />
+      {onRetirer && <GrosBouton texte="Retirer du repas" style="gris" onPress={onRetirer} />}
+      <GrosBouton texte="Annuler" style="texte" onPress={onAnnuler} />
     </Carte>
   );
 }
 
 const styles = StyleSheet.create({
+  champ: {
+    marginTop: 12,
+  },
   calcul: {
-    color: couleurs.texte,
-    fontSize: 16,
     textAlign: 'center',
     marginTop: 12,
   },

@@ -4,8 +4,8 @@ import { StyleSheet, Text } from 'react-native';
 
 import { CheckIn, enregistrerCheckIn, lireCheckIn } from '../../data/journees';
 import { ecrireQuantite, enSaisie, lireNombre } from '../../domain/textes';
-import { couleurs } from '../theme';
-import { Carte } from './Carte';
+import { textes } from '../theme';
+import { CartePliable } from './CartePliable';
 import { ChampTexte } from './ChampTexte';
 import { Choix } from './Choix';
 import { GrosBouton } from './GrosBouton';
@@ -16,11 +16,11 @@ const NOTES = [1, 2, 3, 4, 5].map((n) => ({ valeur: n, nom: String(n) }));
 export function CarteCheckIn({ date }: { date: string }) {
   const db = useSQLiteContext();
   const [fait, setFait] = useState<CheckIn | null>(null);
-  const [ouvert, setOuvert] = useState(false);
+  const [ouverte, setOuverte] = useState(false);
 
   useEffect(() => {
     lireCheckIn(db, date).then(setFait);
-    setOuvert(false);
+    setOuverte(false);
   }, [db, date]);
 
   if (!fait) return null;
@@ -28,24 +28,19 @@ export function CarteCheckIn({ date }: { date: string }) {
   async function enregistrer(checkIn: CheckIn) {
     await enregistrerCheckIn(db, date, checkIn);
     setFait(checkIn);
-    setOuvert(false);
+    setOuverte(false);
   }
-
-  if (ouvert) {
-    return <Formulaire depart={fait} onEnregistrer={enregistrer} />;
-  }
-
-  const resume = resumer(fait);
 
   return (
-    <Carte titre="Check-in du soir">
-      {resume !== '' && <Text style={styles.texte}>{resume}</Text>}
-      <GrosBouton
-        texte={resume === '' ? 'Faire le check-in' : 'Modifier'}
-        discret
-        onPress={() => setOuvert(true)}
-      />
-    </Carte>
+    <CartePliable
+      titre="Check-in du soir"
+      icone="sleep"
+      resume={resumer(fait) || 'Sommeil, énergie, moral : 20 secondes'}
+      ouverte={ouverte}
+      onBasculer={() => setOuverte(!ouverte)}
+    >
+      <Formulaire depart={fait} onEnregistrer={enregistrer} />
+    </CartePliable>
   );
 }
 
@@ -74,36 +69,34 @@ function Formulaire({ depart, onEnregistrer }: FormulaireProps) {
   const sommeilPossible = sommeil === '' || (heures !== null && heures <= 24);
 
   return (
-    <Carte titre="Check-in du soir" enAvant>
+    <>
       <ChampTexte
         nom="Sommeil de la nuit dernière (heures)"
         saisie={sommeil}
         onChange={setSommeil}
         chiffres
       />
-      <Text style={styles.texte}>Énergie (1 = à plat, 5 = au top)</Text>
+      <Text style={[textes.discret, styles.question]}>Énergie (1 = à plat, 5 = au top)</Text>
       <Choix options={NOTES} choisi={energie} onChoisir={setEnergie} />
-      <Text style={styles.texte}>Moral (1 = bas, 5 = au top)</Text>
+      <Text style={[textes.discret, styles.question]}>Moral (1 = bas, 5 = au top)</Text>
       <Choix options={NOTES} choisi={moral} onChoisir={setMoral} />
       <ChampTexte nom="Un mot sur la journée (facultatif)" saisie={note} onChange={setNote} />
 
       {sommeilPossible ? (
         <GrosBouton
           texte="Enregistrer le check-in"
+          icone="check"
           onPress={() => onEnregistrer({ sommeil_h: heures, energie, moral, note: note.trim() })}
         />
       ) : (
-        <Text style={styles.texte}>Vérifie les heures de sommeil.</Text>
+        <Text style={textes.alerte}>Vérifie les heures de sommeil.</Text>
       )}
-    </Carte>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  texte: {
-    color: couleurs.texte,
-    fontSize: 15,
-    lineHeight: 21,
-    marginTop: 12,
+  question: {
+    marginTop: 14,
   },
 });

@@ -25,7 +25,7 @@ import { ChampTexte } from '../composants/ChampTexte';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { ReglageRappel } from '../composants/ReglageRappel';
-import { couleurs } from '../theme';
+import { textes } from '../theme';
 
 type ToutesLesInfos = {
   plan: CoachPlan;
@@ -58,7 +58,7 @@ export function ReglagesEcran() {
   );
 
   if (!infos) {
-    return <Ecran titre="Réglages">{null}</Ecran>;
+    return <Ecran titre="Réglages" surTitre="Just Focus">{null}</Ecran>;
   }
 
   async function changerRappel(cle: CleRappel, rappel: Rappel) {
@@ -72,7 +72,7 @@ export function ReglagesEcran() {
   const cles = Object.keys(infos.rappels) as CleRappel[];
 
   return (
-    <Ecran titre="Réglages">
+    <Ecran titre="Réglages" surTitre="Just Focus">
       <CarteCoach onNouveauPlan={recharger} />
 
       <CarteObjectif
@@ -82,9 +82,9 @@ export function ReglagesEcran() {
         onEnregistrer={(objectif) => ecrireObjectif(db, infos.plan, objectif)}
       />
 
-      <Carte titre="Rappels">
+      <Carte titre="Rappels" icone="bell-outline">
         {!infos.notifsAutorisees && (
-          <Text style={styles.alerte}>
+          <Text style={textes.alerte}>
             Les notifications sont bloquées. Autorise-les dans les réglages du téléphone.
           </Text>
         )}
@@ -96,12 +96,16 @@ export function ReglagesEcran() {
             onChange={(rappel) => changerRappel(cle, rappel)}
           />
         ))}
-        <Text style={styles.texte}>
+        <Text style={[textes.discret, styles.texte]}>
           Les rappels de gourde s'arrêtent si tu n'ouvres pas l'app pendant 2 semaines.
         </Text>
       </Carte>
 
-      <CarteProfil depart={infos.profil} onEnregistrer={(profil) => ecrireProfil(db, profil)} />
+      <CarteProfil
+        key={`${infos.profil.prenom}-${infos.profil.age}-${infos.profil.taille}`}
+        depart={infos.profil}
+        onEnregistrer={(profil) => ecrireProfil(db, profil)}
+      />
     </Ecran>
   );
 }
@@ -124,12 +128,12 @@ function CarteObjectif({ depart, onEnregistrer }: ObjectifProps) {
   }
 
   return (
-    <Carte titre="Objectifs du jour">
+    <Carte titre="Objectifs du jour" icone="target">
       <ChampTexte nom="Calories (kcal)" saisie={kcal} onChange={setKcal} chiffres />
       <ChampTexte nom="Protéines (g)" saisie={proteines} onChange={setProteines} chiffres />
-      <Text style={styles.texte}>Le prochain plan importé remplacera ces chiffres.</Text>
-      {message !== '' && <Text style={styles.message}>{message}</Text>}
-      <GrosBouton texte="Enregistrer les objectifs" discret onPress={enregistrer} />
+      <Text style={[textes.discret, styles.texte]}>Le prochain plan importé remplacera ces chiffres.</Text>
+      {message !== '' && <Text style={[textes.courant, styles.texte]}>{message}</Text>}
+      <GrosBouton texte="Enregistrer les objectifs" style="gris" onPress={enregistrer} />
     </Carte>
   );
 }
@@ -153,33 +157,19 @@ function CarteProfil({ depart, onEnregistrer }: ProfilProps) {
   }
 
   return (
-    <Carte titre="Profil">
-      <Text style={styles.texte}>Sert seulement à remplir le fichier d'export.</Text>
+    <Carte titre="Profil" icone="account">
+      <Text style={[textes.discret, styles.texte]}>Sert seulement à remplir le fichier d'export.</Text>
       <ChampTexte nom="Prénom" saisie={prenom} onChange={setPrenom} />
       <ChampTexte nom="Âge" saisie={age} onChange={setAge} chiffres />
       <ChampTexte nom="Taille (cm)" saisie={taille} onChange={setTaille} chiffres />
-      {message !== '' && <Text style={styles.message}>{message}</Text>}
-      <GrosBouton texte="Enregistrer le profil" discret onPress={enregistrer} />
+      {message !== '' && <Text style={[textes.courant, styles.texte]}>{message}</Text>}
+      <GrosBouton texte="Enregistrer le profil" style="gris" onPress={enregistrer} />
     </Carte>
   );
 }
 
 const styles = StyleSheet.create({
   texte: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 21,
-    marginTop: 12,
-  },
-  message: {
-    color: couleurs.texte,
-    fontSize: 15,
-    marginTop: 12,
-  },
-  alerte: {
-    color: couleurs.jauneQuiPique,
-    fontSize: 15,
-    lineHeight: 21,
-    marginTop: 8,
+    marginTop: 10,
   },
 });

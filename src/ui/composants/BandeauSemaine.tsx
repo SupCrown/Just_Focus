@@ -1,0 +1,84 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { ajouterJours, JOURS, lundiDe, NOMS_DES_JOURS } from '../../domain/dates';
+import { CoachPlan, estUnJourDeRepos } from '../../domain/formats';
+import { couleurs, tailles, textes } from '../theme';
+import { Icone } from './Icone';
+
+type Props = {
+  plan: CoachPlan;
+  date: string;
+  // Les dates où une séance a été faite
+  faites: string[];
+};
+
+// Les 7 jours de la semaine : jaune = fait, haltère = prévu, lune = repos
+export function BandeauSemaine({ plan, date, faites }: Props) {
+  const lundi = lundiDe(date);
+
+  return (
+    <View style={styles.bandeau}>
+      {JOURS.map((nomDuJour, i) => {
+        const dateDuJour = ajouterJours(lundi, i);
+        const prevu = plan.days.find((j) => j.weekday === nomDuJour);
+        const repos = !prevu || estUnJourDeRepos(prevu);
+        const fait = faites.includes(dateDuJour);
+        const cestAujourdhui = dateDuJour === date;
+
+        return (
+          <View key={nomDuJour} style={styles.jour}>
+            <Text style={[textes.etiquette, cestAujourdhui && styles.lettreDuJour]}>
+              {NOMS_DES_JOURS[nomDuJour][0]}
+            </Text>
+            <View
+              style={[styles.case, cestAujourdhui && styles.caseDuJour, fait && styles.caseFaite]}
+            >
+              {fait ? (
+                <Icone nom="check-bold" couleur={couleurs.fond} />
+              ) : (
+                <Icone
+                  nom={repos ? 'weather-night' : 'dumbbell'}
+                  taille={repos ? 16 : 20}
+                  couleur={cestAujourdhui ? couleurs.texte : couleurs.texteDiscret}
+                />
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bandeau: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 16,
+  },
+  jour: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+  },
+  lettreDuJour: {
+    color: couleurs.texte,
+  },
+  case: {
+    alignSelf: 'stretch',
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: couleurs.fondCarte,
+    borderRadius: tailles.arrondi,
+    borderWidth: 2,
+    borderColor: couleurs.fondCarte,
+  },
+  caseDuJour: {
+    borderColor: couleurs.texte,
+  },
+  caseFaite: {
+    backgroundColor: couleurs.jauneQuiPique,
+    borderColor: couleurs.jauneQuiPique,
+  },
+});

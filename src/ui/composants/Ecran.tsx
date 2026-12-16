@@ -1,12 +1,13 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { couleurs, polices, tailles } from '../theme';
+import { couleurs, polices, tailles, textes } from '../theme';
 
 type Props = {
   titre: string;
-  sousTitre?: string;
+  // Le petit texte jaune au-dessus du titre (souvent la date)
+  surTitre?: string;
   children: ReactNode;
   // Un truc qui reste collé en bas, même quand on fait défiler (le minuteur)
   bas?: ReactNode;
@@ -14,7 +15,7 @@ type Props = {
 
 // La base de tous les écrans : fond noir, gros titre, et le contenu en dessous.
 // Comme ça je ne recopie pas 5 fois la même chose (je l'ai fait, puis j'ai pleuré).
-export function Ecran({ titre, sousTitre, children, bas }: Props) {
+export function Ecran({ titre, surTitre, children, bas }: Props) {
   // La place prise par la caméra en haut du téléphone
   const encoche = useSafeAreaInsets().top;
 
@@ -22,13 +23,15 @@ export function Ecran({ titre, sousTitre, children, bas }: Props) {
     // "padding" pousse le contenu vers le haut pour que le clavier ne cache pas les champs
     <KeyboardAvoidingView style={styles.fond} behavior="padding">
       <ScrollView
-        contentContainerStyle={[styles.contenu, { paddingTop: encoche + tailles.marge }]}
+        contentContainerStyle={[styles.contenu, { paddingTop: encoche + 20 }]}
         // Sans ça, le premier appui ferme juste le clavier et il faut appuyer deux fois.
         // J'ai cru que mon téléphone était cassé.
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.titre}>{titre}</Text>
-        {sousTitre && <Text style={styles.sousTitre}>{sousTitre}</Text>}
+        <View style={styles.entete}>
+          {surTitre && <Text style={styles.surTitre}>{surTitre}</Text>}
+          <Text style={textes.affiche}>{titre}</Text>
+        </View>
         {children}
       </ScrollView>
       {bas}
@@ -42,19 +45,17 @@ const styles = StyleSheet.create({
     backgroundColor: couleurs.fond,
   },
   contenu: {
-    padding: tailles.marge,
+    paddingHorizontal: tailles.marge,
+    paddingBottom: 32,
   },
-  titre: {
-    color: couleurs.texte,
+  entete: {
+    marginBottom: 20,
+  },
+  surTitre: {
+    color: couleurs.jauneQuiPique,
     fontFamily: polices.titre,
-    fontSize: 36,
-    textTransform: 'uppercase',
-    marginBottom: tailles.marge,
-  },
-  sousTitre: {
-    color: couleurs.texteDiscret,
     fontSize: 16,
-    marginTop: -tailles.marge,
-    marginBottom: tailles.marge,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
 });

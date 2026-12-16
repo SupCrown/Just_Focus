@@ -18,7 +18,7 @@ import { Carte } from '../composants/Carte';
 import { Courbe } from '../composants/Courbe';
 import { Ecran } from '../composants/Ecran';
 import { LigneBouton } from '../composants/LigneBouton';
-import { couleurs, polices, tailles } from '../theme';
+import { couleurs, polices, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
 import { ExerciceEcran } from './ExerciceEcran';
 
@@ -52,8 +52,8 @@ export function HistoriqueEcran() {
   const taille = enPoints(mesures, (m) => m.tour_de_taille_cm);
 
   return (
-    <Ecran titre="Historique">
-      <Carte titre="Poids">
+    <Ecran titre="Historique" surTitre="Tes progrès">
+      <Carte titre="Poids" icone="scale-bathroom">
         <ResumePoids poids={poids} date={date} />
         <Courbe titre="Pesées (3 mois)" points={poids} unite="kg" ecartMini={2} />
         {taille.length > 0 && (
@@ -61,7 +61,7 @@ export function HistoriqueEcran() {
         )}
       </Carte>
 
-      <Carte titre="Check-in (30 jours)">
+      <Carte titre="Check-in" icone="sleep" aDroite="30 jours">
         <Courbe
           titre="Sommeil"
           points={enPoints(journees, (j) => j.sommeil_h)}
@@ -72,31 +72,30 @@ export function HistoriqueEcran() {
         <Courbe titre="Moral" points={enPoints(journees, (j) => j.moral)} bornes={DE_1_A_5} />
       </Carte>
 
-      <Carte titre="Exercices">
-        {exercices.length === 0 && <Text style={styles.texte}>Rien avant la première séance.</Text>}
+      <Carte titre="Records" icone="trophy">
+        {exercices.length === 0 && <Text style={textes.discret}>Rien avant la première séance.</Text>}
         {exercices.map((exo) => (
           <LigneBouton
             key={exo.nom}
             nom={exo.nom}
-            detail={`${exo.fois} fois`}
+            sousNom={`Fait ${exo.fois} fois`}
+            detail={`${ecrireKg(exo.kg)} × ${exo.reps}`}
             onPress={() => setExoOuvert(exo.nom)}
           />
         ))}
       </Carte>
 
-      <Carte titre="Dernières séances">
-        {seances.length === 0 && <Text style={styles.texte}>Aucune pour l'instant.</Text>}
+      <Carte titre="Dernières séances" icone="history">
+        {seances.length === 0 && <Text style={textes.discret}>Aucune pour l'instant.</Text>}
         {seances.map((s) => (
           <View key={s.id} style={styles.seance}>
-            <Text style={styles.nomSeance}>
-              {ecrireDate(s.date)} – {s.nom}
+            <Text style={textes.titre}>{s.nom}</Text>
+            <Text style={textes.discret}>
+              {ecrireDate(s.date)} · {compter(s.series, 'série')}
             </Text>
-            <Text style={styles.texte}>
-              {compter(s.series, 'série')}
-              {s.ressenti !== '' && ` · ${s.ressenti}`}
-            </Text>
+            {s.ressenti !== '' && <Text style={textes.discret}>{s.ressenti}</Text>}
             {s.douleur === 1 && (
-              <Text style={styles.texte}>
+              <Text style={textes.discret}>
                 Douleur : {s.douleur_zone}
                 {s.douleur_note !== '' && ` (${s.douleur_note})`}
               </Text>
@@ -117,11 +116,11 @@ function ResumePoids({ poids, date }: { poids: Point[]; date: string }) {
       {moyenne !== null && (
         <>
           <Text style={styles.grosChiffre}>{ecrireKg(Math.round(moyenne * 10) / 10)}</Text>
-          <Text style={styles.texte}>en moyenne sur 7 jours</Text>
+          <Text style={textes.etiquette}>en moyenne sur 7 jours</Text>
         </>
       )}
-      <Text style={styles.texte}>{expliquerTendance(tendance)}</Text>
-      <Text style={styles.texte}>Vise environ −0,5 kg par semaine.</Text>
+      <Text style={[textes.courant, styles.tendance]}>{expliquerTendance(tendance)}</Text>
+      <Text style={textes.discret}>Vise environ −0,5 kg par semaine.</Text>
     </>
   );
 }
@@ -150,21 +149,16 @@ const styles = StyleSheet.create({
   grosChiffre: {
     color: couleurs.texte,
     fontFamily: polices.titre,
-    fontSize: 40,
-    marginTop: 4,
+    fontSize: 58,
+    lineHeight: 70,
+    marginTop: 8,
   },
-  texte: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 22,
+  tendance: {
+    marginTop: 10,
   },
   seance: {
     paddingVertical: 10,
-    borderBottomColor: couleurs.bordure,
-    borderBottomWidth: tailles.bordure,
-  },
-  nomSeance: {
-    color: couleurs.texte,
-    fontSize: 16,
+    borderTopColor: couleurs.bordure,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

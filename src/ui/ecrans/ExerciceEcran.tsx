@@ -10,7 +10,7 @@ import { Carte } from '../composants/Carte';
 import { Courbe } from '../composants/Courbe';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
-import { couleurs, tailles } from '../theme';
+import { couleurs, polices, textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 
 type Props = {
@@ -35,12 +35,12 @@ export function ExerciceEcran({ nom, onFini }: Props) {
   });
 
   return (
-    <Ecran titre={nom}>
+    <Ecran titre={nom} surTitre={`Fait ${passages.length} fois`}>
       <Carte>
         <Courbe titre="Meilleure série (charge × reps)" points={points} ecartMini={100} />
       </Carte>
 
-      <Carte titre="Séances">
+      <Carte titre="Séances" icone="history">
         {/* La plus récente en haut. slice() sinon reverse() retourne aussi la courbe.
             Oui, j'ai eu une courbe à l'envers. J'ai cru que je régressais. */}
         {passages
@@ -48,7 +48,7 @@ export function ExerciceEcran({ nom, onFini }: Props) {
           .reverse()
           .map((p) => (
             <View key={p.id} style={styles.passage}>
-              <Text style={styles.date}>{ecrireDate(p.date)}</Text>
+              <Text style={textes.discret}>{ecrireDate(p.date)}</Text>
               <Text style={styles.series}>
                 {p.series.map((s) => `${ecrireKg(s.kg)} × ${s.reps}`).join('  ·  ')}
               </Text>
@@ -56,7 +56,7 @@ export function ExerciceEcran({ nom, onFini }: Props) {
           ))}
       </Carte>
 
-      <GrosBouton texte="Retour" discret onPress={onFini} />
+      <GrosBouton texte="Retour" icone="chevron-left" style="gris" onPress={onFini} />
     </Ecran>
   );
 }
@@ -64,16 +64,13 @@ export function ExerciceEcran({ nom, onFini }: Props) {
 const styles = StyleSheet.create({
   passage: {
     paddingVertical: 10,
-    borderBottomColor: couleurs.bordure,
-    borderBottomWidth: tailles.bordure,
-  },
-  date: {
-    color: couleurs.texteDiscret,
-    fontSize: 14,
+    borderTopColor: couleurs.bordure,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   series: {
     color: couleurs.texte,
-    fontSize: 16,
-    lineHeight: 24,
+    fontFamily: polices.titre,
+    fontSize: 20,
+    lineHeight: 27,
   },
 });

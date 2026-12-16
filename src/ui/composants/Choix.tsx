@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { couleurs, tailles } from '../theme';
+import { couleurs, polices, tailles } from '../theme';
 
 type Props<T> = {
   options: { valeur: T; nom: string }[];
@@ -31,26 +31,28 @@ const styles = StyleSheet.create({
   ligne: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
     marginTop: 8,
   },
   option: {
-    minHeight: 44,
-    minWidth: 44,
+    // Les boutons se partagent la largeur, comme ça pas de trou bizarre à droite
+    flexGrow: 1,
+    minHeight: 46,
+    minWidth: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderColor: couleurs.bordure,
-    borderWidth: tailles.bordure,
+    paddingHorizontal: 12,
+    backgroundColor: couleurs.fondBouton,
     borderRadius: tailles.arrondi,
   },
   optionChoisie: {
     backgroundColor: couleurs.jauneQuiPique,
-    borderColor: couleurs.jauneQuiPique,
   },
   texte: {
     color: couleurs.texte,
-    fontSize: 15,
+    fontFamily: polices.titre,
+    fontSize: 17,
+    letterSpacing: 0.3,
   },
   texteChoisi: {
     color: couleurs.fond,

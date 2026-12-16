@@ -9,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 4)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 5)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -41,6 +41,13 @@ export async function preparerBase(db: SQLiteDatabase) {
         );
       }
       await db.execAsync('PRAGMA user_version = 3');
+    });
+  }
+
+  if (version < 4) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_4);
+      await db.execAsync('PRAGMA user_version = 4');
     });
   }
 }
@@ -168,4 +175,11 @@ const AJOUTS_VERSION_2 = `
 const AJOUTS_VERSION_3 = `
   ALTER TABLE ingredients ADD COLUMN aliment_id INTEGER REFERENCES aliments (id);
   ALTER TABLE aliments ADD COLUMN supprime INTEGER NOT NULL DEFAULT 0;
+`;
+
+// Le début et la fin sont en millisecondes. Les anciennes séances n'en ont pas, tant pis pour elles.
+const AJOUTS_VERSION_4 = `
+  ALTER TABLE seances ADD COLUMN debut INTEGER;
+  ALTER TABLE seances ADD COLUMN fin INTEGER;
+  ALTER TABLE series ADD COLUMN record INTEGER NOT NULL DEFAULT 0;
 `;

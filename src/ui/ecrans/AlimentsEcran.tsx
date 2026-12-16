@@ -6,7 +6,13 @@ import { enregistrerAliment, lireAliments, supprimerAliment } from '../../data/a
 import { Favori, lireFavoris, supprimerFavori } from '../../data/favoris';
 import { additionner, Aliment, chercher, quantiteDeBase, Unite } from '../../domain/bouffe';
 import { UNITES } from '../../domain/formats';
-import { ecrireKcal, ecrirePortion, enSaisie, lireNombre } from '../../domain/textes';
+import {
+  ecrireKcal,
+  ecrirePortion,
+  ecrireQuantite,
+  enSaisie,
+  lireNombre,
+} from '../../domain/textes';
 import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { ChampTexte } from '../composants/ChampTexte';
@@ -14,7 +20,7 @@ import { Choix } from '../composants/Choix';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { LigneBouton } from '../composants/LigneBouton';
-import { couleurs } from '../theme';
+import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 
 // La liste des aliments et des favoris, pour corriger, ajouter et supprimer
@@ -64,26 +70,27 @@ export function AlimentsEcran({ onFini }: { onFini: () => void }) {
 
   return (
     <Ecran titre="Mes aliments">
-      <Text style={styles.info}>
+      <Text style={textes.discret}>
         Les valeurs de départ sont approximatives. Touche un aliment pour le corriger avec
         l'étiquette du paquet.
       </Text>
-      <GrosBouton texte="Nouvel aliment" onPress={() => setOuvert('nouveau')} />
+      <GrosBouton texte="Nouvel aliment" icone="plus" onPress={() => setOuvert('nouveau')} />
 
       <ChampTexte nom="Chercher" saisie={recherche} onChange={setRecherche} />
+      <View style={styles.petitEspace} />
       {chercher(aliments, recherche).map((aliment) => (
         <LigneBouton
           key={aliment.id}
           nom={aliment.nom}
-          detail={`${ecrireKcal(aliment.kcal)} / ${ecrirePortion(aliment.quantite, aliment.unite)}`}
+          sousNom={decrireAliment(aliment)}
           onPress={() => setOuvert(aliment)}
         />
       ))}
 
       <View style={styles.espace} />
       {favoris.map((favori) => (
-        <Carte key={favori.id} titre={favori.nom}>
-          <Text style={styles.info}>
+        <Carte key={favori.id} titre={favori.nom} icone="star">
+          <Text style={[textes.discret, styles.info]}>
             {favori.ingredients.map((ing) => ing.nom).join(' · ')} –{' '}
             {ecrireKcal(additionner(favori.ingredients).kcal)}
           </Text>
@@ -91,9 +98,14 @@ export function AlimentsEcran({ onFini }: { onFini: () => void }) {
         </Carte>
       ))}
 
-      <GrosBouton texte="Retour" discret onPress={onFini} />
+      <GrosBouton texte="Retour" icone="chevron-left" style="gris" onPress={onFini} />
     </Ecran>
   );
+}
+
+// "130 kcal · 2,7 g de protéines pour 100 g"
+export function decrireAliment(a: Aliment): string {
+  return `${ecrireKcal(a.kcal)} · ${ecrireQuantite(a.proteines)} g de protéines pour ${ecrirePortion(a.quantite, a.unite)}`;
 }
 
 type FicheProps = {
@@ -154,35 +166,33 @@ function FicheAliment({ aliment, onFini, onAnnuler }: FicheProps) {
         />
       )}
 
-      <Text style={styles.info}>
-        Valeurs pour {quantite} {unite} :
+      <Text style={[textes.etiquette, styles.valeursPour]}>
+        Valeurs pour {ecrirePortion(quantite, unite)}
       </Text>
       <ChampTexte nom="Calories (kcal)" saisie={kcal} onChange={setKcal} chiffres />
       <ChampTexte nom="Protéines (g)" saisie={proteines} onChange={setProteines} chiffres />
       <ChampTexte nom="Glucides (g, facultatif)" saisie={glucides} onChange={setGlucides} chiffres />
       <ChampTexte nom="Lipides (g, facultatif)" saisie={lipides} onChange={setLipides} chiffres />
 
-      {erreur !== '' && <Text style={styles.erreur}>{erreur}</Text>}
-      <GrosBouton texte="Enregistrer" onPress={enregistrer} />
+      {erreur !== '' && <Text style={textes.alerte}>{erreur}</Text>}
+      <GrosBouton texte="Enregistrer" icone="check-bold" onPress={enregistrer} />
       {aliment && <BoutonDanger texte="Supprimer cet aliment" onConfirmer={supprimer} />}
-      <GrosBouton texte="Annuler" discret onPress={onAnnuler} />
+      <GrosBouton texte="Annuler" style="texte" onPress={onAnnuler} />
     </Ecran>
   );
 }
 
 const styles = StyleSheet.create({
   info: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 21,
-    marginTop: 8,
+    marginTop: 6,
+  },
+  valeursPour: {
+    marginTop: 20,
+  },
+  petitEspace: {
+    height: 8,
   },
   espace: {
     height: 24,
-  },
-  erreur: {
-    color: couleurs.jauneQuiPique,
-    fontSize: 15,
-    marginTop: 12,
   },
 });

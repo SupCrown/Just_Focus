@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { couleurs, tailles } from '../theme';
+import { couleurs, tailles, textes } from '../theme';
+import { Icone } from './Icone';
 
 type Props = {
   texte: string;
@@ -17,9 +18,9 @@ export function CaseACocher({ texte, cochee, onPress }: Props) {
       style={styles.ligne}
     >
       <View style={[styles.carre, cochee && styles.carreCoche]}>
-        {cochee && <Text style={styles.coche}>✓</Text>}
+        {cochee && <Icone nom="check-bold" taille={18} couleur={couleurs.fond} />}
       </View>
-      <Text style={styles.texte}>{texte}</Text>
+      <Text style={[textes.courant, styles.texte]}>{texte}</Text>
     </Pressable>
   );
 }
@@ -36,23 +37,13 @@ const styles = StyleSheet.create({
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: couleurs.texteDiscret,
-    borderWidth: 2,
+    backgroundColor: couleurs.fondBouton,
     borderRadius: tailles.arrondi,
   },
   carreCoche: {
     backgroundColor: couleurs.jauneQuiPique,
-    borderColor: couleurs.jauneQuiPique,
-  },
-  coche: {
-    color: couleurs.fond,
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: 'bold',
   },
   texte: {
-    color: couleurs.texte,
-    fontSize: 16,
     flex: 1,
   },
 });

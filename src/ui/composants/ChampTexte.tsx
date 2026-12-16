@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TextInput } from 'react-native';
 
-import { couleurs, tailles } from '../theme';
+import { couleurs, polices, tailles, textes } from '../theme';
 
 type Props = {
   nom: string;
@@ -15,12 +15,13 @@ type Props = {
 export function ChampTexte({ nom, saisie, onChange, chiffres = false, roman = false }: Props) {
   return (
     <>
-      <Text style={styles.nom}>{nom}</Text>
+      <Text style={[textes.discret, styles.nom]}>{nom}</Text>
       <TextInput
         accessibilityLabel={nom}
-        style={styles.champ}
+        style={[styles.champ, chiffres && styles.champChiffres]}
         keyboardType={chiffres ? 'decimal-pad' : 'default'}
         multiline={roman}
+        selectionColor={couleurs.jauneQuiPique}
         value={saisie}
         onChangeText={onChange}
       />
@@ -30,19 +31,20 @@ export function ChampTexte({ nom, saisie, onChange, chiffres = false, roman = fa
 
 const styles = StyleSheet.create({
   nom: {
-    color: couleurs.texteDiscret,
-    fontSize: 14,
     marginTop: 12,
     marginBottom: 4,
   },
   champ: {
     minHeight: tailles.doigtsMoites,
     color: couleurs.texte,
-    backgroundColor: couleurs.fond,
-    borderColor: couleurs.bordure,
-    borderWidth: tailles.bordure,
+    backgroundColor: couleurs.fondBouton,
     borderRadius: tailles.arrondi,
     padding: 12,
-    fontSize: 16,
+    fontFamily: polices.texte,
+    fontSize: 17,
+  },
+  champChiffres: {
+    fontFamily: polices.titre,
+    fontSize: 24,
   },
 });

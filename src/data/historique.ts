@@ -2,15 +2,19 @@ import { SQLiteDatabase } from 'expo-sqlite';
 
 import { Serie } from '../domain/progression';
 
-export type ExerciceConnu = { nom: string; fois: number };
+// kg et reps = la meilleure série de tous les temps
+export type ExerciceConnu = { nom: string; fois: number; kg: number; reps: number };
 
 // Tous les exercices déjà faits au moins une fois
 export async function lireExercicesConnus(db: SQLiteDatabase): Promise<ExerciceConnu[]> {
   return db.getAllAsync<ExerciceConnu>(
-    `SELECT exercices.nom AS nom, COUNT(*) AS fois
+    // Avec MAX(), SQLite prend kg et reps sur la ligne du maximum. Cadeau de SQLite, je prends.
+    `SELECT exercices.nom AS nom, COUNT(DISTINCT exercices.id) AS fois,
+            series.kg AS kg, series.reps AS reps, MAX(series.kg * series.reps) AS score
      FROM exercices
      JOIN seances ON seances.id = exercices.seance_id
-     WHERE seances.finie = 1 AND exercices.saute = 0
+     JOIN series ON series.exercice_id = exercices.id
+     WHERE seances.finie = 1
      GROUP BY exercices.nom
      ORDER BY exercices.nom`
   );

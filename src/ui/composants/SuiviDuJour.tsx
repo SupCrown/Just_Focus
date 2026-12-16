@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Journee } from '../../data/journees';
-import { lireEntier } from '../../domain/textes';
-import { couleurs, polices, tailles } from '../theme';
+import { ecrireQuantite, lireEntier } from '../../domain/textes';
+import { couleurs, polices, tailles, textes } from '../theme';
 import { Carte } from './Carte';
-import { CaseACocher } from './CaseACocher';
+import { Icone, NomIcone } from './Icone';
 
 const GOURDES = [1, 2, 3, 4];
 const LITRES_PAR_GOURDE = 0.75;
@@ -15,67 +15,112 @@ type Props = {
 };
 
 export function SuiviDuJour({ journee, onChange }: Props) {
-  const litres = String(journee.gourdes * LITRES_PAR_GOURDE).replace('.', ',');
+  const litres = ecrireQuantite(journee.gourdes * LITRES_PAR_GOURDE);
 
   return (
-    <Carte titre="Suivi du jour">
-      <CaseACocher
-        texte="Créatine"
-        cochee={journee.creatine === 1}
-        onPress={() => onChange('creatine', journee.creatine ? 0 : 1)}
-      />
-      <CaseACocher
-        texte="Gainage"
-        cochee={journee.gainage === 1}
-        onPress={() => onChange('gainage', journee.gainage ? 0 : 1)}
-      />
+    <>
+      <Carte titre="Eau" icone="water" aDroite={`${litres} / 3 L`}>
+        <View style={styles.ligne}>
+          {GOURDES.map((numero) => {
+            const bue = numero <= journee.gourdes;
+            return (
+              <Pressable
+                key={numero}
+                accessibilityRole="button"
+                accessibilityLabel={`Gourde ${numero}`}
+                style={[styles.gourde, bue && styles.allumee]}
+                // Rappuyer sur la dernière gourde bue l'annule (on ne juge pas)
+                onPress={() =>
+                  onChange('gourdes', numero === journee.gourdes ? numero - 1 : numero)
+                }
+              >
+                <Icone
+                  nom="bottle-soda"
+                  taille={32}
+                  couleur={bue ? couleurs.fond : couleurs.texteDiscret}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      </Carte>
 
-      <Text style={styles.nom}>Eau : {litres} L sur 3 L</Text>
-      <View style={styles.gourdes}>
-        {GOURDES.map((numero) => {
-          const bue = numero <= journee.gourdes;
-          return (
-            <Pressable
-              key={numero}
-              accessibilityRole="button"
-              accessibilityLabel={`Gourde ${numero}`}
-              style={[styles.gourde, bue && styles.gourdeBue]}
-              // Rappuyer sur la dernière gourde bue l'annule (on ne juge pas)
-              onPress={() => onChange('gourdes', numero === journee.gourdes ? numero - 1 : numero)}
-            >
-              <Text style={[styles.numero, bue && styles.numeroBu]}>{numero}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.tuiles}>
+        <TuileOuiNon
+          nom="Créatine"
+          icone="pill"
+          oui={journee.creatine === 1}
+          onPress={() => onChange('creatine', journee.creatine ? 0 : 1)}
+        />
+        <TuileOuiNon
+          nom="Gainage"
+          icone="yoga"
+          oui={journee.gainage === 1}
+          onPress={() => onChange('gainage', journee.gainage ? 0 : 1)}
+        />
       </View>
 
-      <ChampSuivi nom="Pas" valeur={journee.pas} onChange={(v) => onChange('pas', v)} />
-      <ChampSuivi
-        nom="Cardio (minutes)"
-        valeur={journee.cardio_min}
-        onChange={(v) => onChange('cardio_min', v)}
-      />
-    </Carte>
+      <View style={styles.tuiles}>
+        <TuileChiffre
+          nom="Pas"
+          icone="shoe-print"
+          valeur={journee.pas}
+          onChange={(v) => onChange('pas', v)}
+        />
+        <TuileChiffre
+          nom="Cardio (min)"
+          icone="run-fast"
+          valeur={journee.cardio_min}
+          onChange={(v) => onChange('cardio_min', v)}
+        />
+      </View>
+    </>
   );
 }
 
-type ChampProps = {
+type OuiNonProps = { nom: string; icone: NomIcone; oui: boolean; onPress: () => void };
+
+function TuileOuiNon({ nom, icone, oui, onPress }: OuiNonProps) {
+  const couleur = oui ? couleurs.fond : couleurs.texte;
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={nom}
+      accessibilityState={{ checked: oui }}
+      style={[styles.tuile, oui && styles.allumee]}
+      onPress={onPress}
+    >
+      <View style={styles.entete}>
+        <Icone nom={icone} taille={26} couleur={couleur} />
+        {oui && <Icone nom="check-bold" couleur={couleur} />}
+      </View>
+      <Text style={[textes.titre, { color: couleur }]}>{nom}</Text>
+    </Pressable>
+  );
+}
+
+type ChiffreProps = {
   nom: string;
+  icone: NomIcone;
   valeur: number | null;
   onChange: (valeur: number | null) => void;
 };
 
-function ChampSuivi({ nom, valeur, onChange }: ChampProps) {
+function TuileChiffre({ nom, icone, valeur, onChange }: ChiffreProps) {
   return (
-    <View style={styles.ligne}>
-      <Text style={styles.nomChamp}>{nom}</Text>
+    <View style={styles.tuile}>
+      <View style={styles.entete}>
+        <Text style={textes.etiquette}>{nom}</Text>
+        <Icone nom={icone} taille={20} couleur={couleurs.texteDiscret} />
+      </View>
       <TextInput
         accessibilityLabel={nom}
         style={styles.champ}
         keyboardType="number-pad"
         maxLength={6}
-        placeholder="–"
-        placeholderTextColor={couleurs.texteDiscret}
+        selectionColor={couleurs.jauneQuiPique}
+        placeholder="0"
+        placeholderTextColor={couleurs.bordure}
         value={valeur === null ? '' : String(valeur)}
         onChangeText={(saisie) => onChange(lireEntier(saisie))}
       />
@@ -84,58 +129,45 @@ function ChampSuivi({ nom, valeur, onChange }: ChampProps) {
 }
 
 const styles = StyleSheet.create({
-  nom: {
-    color: couleurs.texte,
-    fontSize: 16,
-    marginTop: 8,
-    marginBottom: 8,
-  },
-  gourdes: {
+  ligne: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 12,
+    marginTop: 12,
   },
   gourde: {
     flex: 1,
-    height: tailles.doigtsMoites,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: couleurs.texteDiscret,
-    borderWidth: tailles.bordure,
+    backgroundColor: couleurs.fondBouton,
     borderRadius: tailles.arrondi,
   },
-  gourdeBue: {
+  allumee: {
     backgroundColor: couleurs.jauneQuiPique,
-    borderColor: couleurs.jauneQuiPique,
   },
-  numero: {
-    color: couleurs.texte,
-    fontFamily: polices.titre,
-    fontSize: 22,
+  tuiles: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 12,
   },
-  numeroBu: {
-    color: couleurs.fond,
+  tuile: {
+    flex: 1,
+    minHeight: 92,
+    justifyContent: 'space-between',
+    padding: 14,
+    backgroundColor: couleurs.fondCarte,
+    borderRadius: tailles.arrondi,
   },
-  ligne: {
+  entete: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
-  },
-  nomChamp: {
-    color: couleurs.texte,
-    fontSize: 16,
   },
   champ: {
-    width: 120,
-    height: tailles.doigtsMoites,
+    height: 48,
+    padding: 0,
     color: couleurs.texte,
-    backgroundColor: couleurs.fond,
-    borderColor: couleurs.bordure,
-    borderWidth: tailles.bordure,
-    borderRadius: tailles.arrondi,
     fontFamily: polices.titre,
-    fontSize: 22,
-    textAlign: 'center',
+    fontSize: 38,
   },
 });

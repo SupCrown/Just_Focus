@@ -3,7 +3,7 @@ import { SQLiteDatabase } from 'expo-sqlite';
 import { JourPrevu } from '../domain/formats';
 import { estUnRecord, Serie } from '../domain/progression';
 
-export type SerieFaite = Serie & { numero: number };
+export type SerieFaite = Serie & { numero: number; record: number };
 
 // SQLite ne connaît pas vrai/faux, donc c'est 0 ou 1
 export type ExerciceDeSeance = {
@@ -30,12 +30,14 @@ export type Seance = FinDeSeance & {
   id: number;
   date: string;
   nom: string;
+  debut: number | null;
+  fin: number | null;
   exercices: ExerciceDeSeance[];
 };
 
 // ---------- Lire ----------
 
-async function lireSeance(db: SQLiteDatabase, id: number): Promise<Seance | null> {
+export async function lireSeance(db: SQLiteDatabase, id: number): Promise<Seance | null> {
   const seance = await db.getFirstAsync<Omit<Seance, 'exercices'>>(
     'SELECT * FROM seances WHERE id = ?',
     id
@@ -50,7 +52,7 @@ async function lireSeance(db: SQLiteDatabase, id: number): Promise<Seance | null
   const complets: ExerciceDeSeance[] = [];
   for (const exo of exercices) {
     const series = await db.getAllAsync<SerieFaite>(
-      'SELECT numero, kg, reps FROM series WHERE exercice_id = ? ORDER BY numero',
+      'SELECT numero, kg, reps, record FROM series WHERE exercice_id = ? ORDER BY numero',
       exo.id
     );
     complets.push({ ...exo, series });
@@ -113,9 +115,10 @@ export async function commencerSeance(db: SQLiteDatabase, date: string, jour: Jo
 
   await db.withTransactionAsync(async () => {
     const { lastInsertRowId: seanceId } = await db.runAsync(
-      'INSERT INTO seances (date, nom) VALUES (?, ?)',
+      'INSERT INTO seances (date, nom, debut) VALUES (?, ?, ?)',
       date,
-      jour.session
+      jour.session,
+      Date.now()
     );
 
     for (const [ordre, exo] of jour.exercises.entries()) {
@@ -143,7 +146,7 @@ export async function commencerSeance(db: SQLiteDatabase, date: string, jour: Jo
 export async function enregistrerSerie(
   db: SQLiteDatabase,
   exo: ExerciceDeSeance,
-  serie: SerieFaite
+  serie: Serie & { numero: number }
 ): Promise<boolean> {
   // Le meilleur score d'avant, sans compter la série qu'on est en train de corriger.
   // "autres_seances" = combien de séries viennent d'un autre jour.
@@ -160,17 +163,21 @@ export async function enregistrerSerie(
     serie.numero
   );
 
+  // Sans autre séance pour comparer, pas de record : battre ma série d'il y a 2 minutes, ça compte pas
+  const record = estUnRecord(serie, avant && avant.autres_seances > 0 ? avant.meilleur : null);
+
   await db.runAsync(
-    `INSERT INTO series (exercice_id, numero, kg, reps) VALUES (?, ?, ?, ?)
-     ON CONFLICT (exercice_id, numero) DO UPDATE SET kg = excluded.kg, reps = excluded.reps`,
+    `INSERT INTO series (exercice_id, numero, kg, reps, record) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (exercice_id, numero) DO UPDATE SET
+       kg = excluded.kg, reps = excluded.reps, record = excluded.record`,
     exo.id,
     serie.numero,
     serie.kg,
-    serie.reps
+    serie.reps,
+    record ? 1 : 0
   );
 
-  // Sans autre séance pour comparer, pas de record : battre ma série d'il y a 2 minutes, ça compte pas
-  return estUnRecord(serie, avant && avant.autres_seances > 0 ? avant.meilleur : null);
+  return record;
 }
 
 // Machine occupée par quelqu'un qui regarde son téléphone : l'exo part à la fin de la liste
@@ -190,8 +197,9 @@ export async function terminerSeance(db: SQLiteDatabase, seanceId: number, fin: 
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `UPDATE seances
-       SET finie = 1, ressenti = ?, douleur = ?, douleur_zone = ?, douleur_note = ?
+       SET finie = 1, fin = ?, ressenti = ?, douleur = ?, douleur_zone = ?, douleur_note = ?
        WHERE id = ?`,
+      Date.now(),
       fin.ressenti,
       fin.douleur,
       fin.douleur_zone,
@@ -223,4 +231,14 @@ export async function supprimerSeance(db: SQLiteDatabase, seanceId: number) {
     await db.runAsync('DELETE FROM exercices WHERE seance_id = ?', seanceId);
     await db.runAsync('DELETE FROM seances WHERE id = ?', seanceId);
   });
+}
+
+// ---------- Pour le bandeau de la semaine ----------
+
+// Les dates des séances faites, sans doublon
+export async function lireDatesDesSeances(db: SQLiteDatabase): Promise<string[]> {
+  const lignes = await db.getAllAsync<{ date: string }>(
+    'SELECT DISTINCT date FROM seances WHERE finie = 1 ORDER BY date'
+  );
+  return lignes.map((l) => l.date);
 }

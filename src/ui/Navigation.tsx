@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { autoriserNotifs, programmerRappels } from '../data/notifications';
@@ -10,6 +11,7 @@ import { BouffeEcran } from './ecrans/BouffeEcran';
 import { HistoriqueEcran } from './ecrans/HistoriqueEcran';
 import { ReglagesEcran } from './ecrans/ReglagesEcran';
 import { SeanceEcran } from './ecrans/SeanceEcran';
+import { Icone, NomIcone } from './composants/Icone';
 import { couleurs, polices, tailles } from './theme';
 import { useDateDuJour } from './useDateDuJour';
 
@@ -33,9 +35,18 @@ const themeSalleDeSport = {
     background: couleurs.fond,
     card: couleurs.fond,
     text: couleurs.texte,
-    border: couleurs.bordure,
+    border: couleurs.fondCarte,
   },
 };
+
+// L'icône d'un onglet : noire sur un bloc jaune quand on est dessus, grise sinon
+function icone(nom: NomIcone) {
+  return ({ focused }: { focused: boolean }) => (
+    <View style={[styles.icone, focused && styles.iconeActive]}>
+      <Icone nom={nom} couleur={focused ? couleurs.fond : couleurs.texteDiscret} />
+    </View>
+  );
+}
 
 export function Navigation() {
   // Les boutons Android en bas mangent un peu de place, il faut leur en laisser
@@ -55,41 +66,63 @@ export function Navigation() {
       <Onglets.Navigator
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: couleurs.jauneQuiPique,
+          tabBarActiveTintColor: couleurs.texte,
           tabBarInactiveTintColor: couleurs.texteDiscret,
           tabBarStyle: {
-            height: tailles.doigtsMoites + placeDuBas,
-            borderTopWidth: tailles.bordure,
+            height: 64 + placeDuBas,
+            backgroundColor: couleurs.fondCarte,
+            borderTopWidth: 0,
           },
-          // Pas d'icônes : j'ai cherché un dessin pour "Bouffe" pendant une heure,
-          // le mot "Bouffe" marchait très bien depuis le début.
-          tabBarIconStyle: { display: 'none' },
-          tabBarLabelPosition: 'beside-icon',
+          tabBarLabelPosition: 'below-icon',
           tabBarAllowFontScaling: false,
           tabBarLabelStyle: {
             fontFamily: polices.titre,
-            fontSize: 13,
+            fontSize: 12,
+            letterSpacing: 0.3,
             textTransform: 'uppercase',
-            marginStart: 0,
-            marginEnd: 0,
           },
         }}
       >
         <Onglets.Screen
           name="Aujourdhui"
           component={AujourdhuiEcran}
-          options={{
-            title: "Aujourd'hui",
-            // Le mot est trop long et s'affichait "AUJOURD'...", donc il a droit à plus de place.
-            // Les autres onglets sont jaloux mais ils n'ont rien dit.
-            tabBarItemStyle: { flex: 1.15 },
-          }}
+          options={{ title: "Aujourd'hui", tabBarIcon: icone('home') }}
         />
-        <Onglets.Screen name="Seance" component={SeanceEcran} options={{ title: 'Séance' }} />
-        <Onglets.Screen name="Bouffe" component={BouffeEcran} />
-        <Onglets.Screen name="Historique" component={HistoriqueEcran} />
-        <Onglets.Screen name="Reglages" component={ReglagesEcran} options={{ title: 'Réglages' }} />
+        <Onglets.Screen
+          name="Seance"
+          component={SeanceEcran}
+          options={{ title: 'Séance', tabBarIcon: icone('dumbbell') }}
+        />
+        <Onglets.Screen
+          name="Bouffe"
+          component={BouffeEcran}
+          // Une heure à chercher un dessin pour "Bouffe". C'était un pilon. Évidemment.
+          options={{ tabBarIcon: icone('food-drumstick') }}
+        />
+        <Onglets.Screen
+          name="Historique"
+          component={HistoriqueEcran}
+          options={{ tabBarIcon: icone('chart-line') }}
+        />
+        <Onglets.Screen
+          name="Reglages"
+          component={ReglagesEcran}
+          options={{ title: 'Réglages', tabBarIcon: icone('cog') }}
+        />
       </Onglets.Navigator>
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  icone: {
+    width: 46,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: tailles.arrondi,
+  },
+  iconeActive: {
+    backgroundColor: couleurs.jauneQuiPique,
+  },
+});

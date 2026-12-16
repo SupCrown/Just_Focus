@@ -1,23 +1,36 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { couleurs, tailles } from '../theme';
+import { couleurs, polices, tailles, textes } from '../theme';
+import { Icone, NomIcone } from './Icone';
 
 type Props = {
   nom: string;
-  detail: string;
+  // Une deuxième ligne plus petite sous le nom
+  sousNom?: string;
+  detail?: string;
+  icone?: NomIcone;
   onPress: () => void;
 };
 
-// Une ligne de liste qu'on peut toucher : le nom à gauche, le détail à droite
-export function LigneBouton({ nom, detail, onPress }: Props) {
+// Une ligne de liste qu'on peut toucher : le nom à gauche, le détail et une flèche à droite
+export function LigneBouton({ nom, sousNom, detail, icone, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => [styles.ligne, pressed && styles.appuyee]}
       onPress={onPress}
     >
-      <Text style={styles.nom}>{nom}</Text>
-      <Text style={styles.detail}>{detail}</Text>
+      {icone && <Icone nom={icone} couleur={couleurs.texteDiscret} />}
+      <View style={styles.noms}>
+        <Text style={textes.courant}>{nom}</Text>
+        {sousNom && (
+          <Text style={textes.discret} numberOfLines={1}>
+            {sousNom}
+          </Text>
+        )}
+      </View>
+      {detail && <Text style={styles.detail}>{detail}</Text>}
+      <Icone nom="chevron-right" couleur={couleurs.texteDiscret} />
     </Pressable>
   );
 }
@@ -27,21 +40,20 @@ const styles = StyleSheet.create({
     minHeight: tailles.doigtsMoites,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: tailles.marge,
-    borderBottomColor: couleurs.bordure,
-    borderBottomWidth: tailles.bordure,
+    gap: 10,
+    paddingVertical: 6,
+    borderTopColor: couleurs.bordure,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   appuyee: {
-    backgroundColor: couleurs.bordure,
+    opacity: 0.6,
   },
-  nom: {
-    color: couleurs.texte,
-    fontSize: 16,
+  noms: {
     flex: 1,
   },
   detail: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
+    color: couleurs.texte,
+    fontFamily: polices.titre,
+    fontSize: 18,
   },
 });

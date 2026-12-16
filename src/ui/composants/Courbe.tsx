@@ -4,11 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ecrireDateCourte } from '../../domain/dates';
 import { Bornes, calculerBornes, placerPoints, Point } from '../../domain/suivi';
 import { ecrireQuantite } from '../../domain/textes';
-import { couleurs, polices } from '../theme';
+import { couleurs, polices, textes } from '../theme';
 
-const HAUTEUR = 110;
-const EPAISSEUR = 2;
-const TAILLE_POINT = 8;
+const HAUTEUR = 120;
+const EPAISSEUR = 3;
+const TAILLE_POINT = 9;
 // Au-delà, les points se marchent dessus : on ne garde que le dernier
 const MAX_POINTS_VISIBLES = 15;
 
@@ -29,8 +29,8 @@ export function Courbe({ titre, points, unite = '', bornes, ecartMini = 1 }: Pro
   if (points.length === 0) {
     return (
       <View style={styles.bloc}>
-        <Text style={styles.titre}>{titre}</Text>
-        <Text style={styles.axe}>Rien pour l'instant.</Text>
+        <Text style={textes.etiquette}>{titre}</Text>
+        <Text style={textes.discret}>Rien pour l'instant.</Text>
       </View>
     );
   }
@@ -43,7 +43,7 @@ export function Courbe({ titre, points, unite = '', bornes, ecartMini = 1 }: Pro
   return (
     <View style={styles.bloc}>
       <View style={styles.entete}>
-        <Text style={styles.titre}>{titre}</Text>
+        <Text style={[textes.etiquette, styles.titre]}>{titre}</Text>
         <Text style={styles.valeur}>
           {ecrireQuantite(dernier.valeur)} {unite}
         </Text>
@@ -56,6 +56,7 @@ export function Courbe({ titre, points, unite = '', bornes, ecartMini = 1 }: Pro
         </View>
 
         <View style={styles.zone} onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}>
+          <View style={styles.ligneDuMilieu} />
           {places.slice(1).map((arrivee, i) => (
             <View key={i} style={[styles.trait, tracer(places[i], arrivee)]} />
           ))}
@@ -95,7 +96,7 @@ function tracer(a: { x: number; y: number }, b: { x: number; y: number }) {
 
 const styles = StyleSheet.create({
   bloc: {
-    marginTop: 16,
+    marginTop: 20,
   },
   entete: {
     flexDirection: 'row',
@@ -104,14 +105,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   titre: {
-    color: couleurs.texte,
-    fontSize: 16,
     flex: 1,
   },
   valeur: {
     color: couleurs.texte,
     fontFamily: polices.titre,
-    fontSize: 22,
+    fontSize: 26,
   },
   ligne: {
     flexDirection: 'row',
@@ -128,6 +127,14 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: couleurs.bordure,
+  },
+  ligneDuMilieu: {
+    position: 'absolute',
+    top: HAUTEUR / 2,
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: couleurs.bordure,
   },
   trait: {
     position: 'absolute',
@@ -149,6 +156,7 @@ const styles = StyleSheet.create({
   },
   axe: {
     color: couleurs.texteDiscret,
+    fontFamily: polices.texte,
     fontSize: 13,
   },
 });

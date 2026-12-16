@@ -1,27 +1,33 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { lireAliments } from '../../data/aliments';
 import { Favori, lireFavoris } from '../../data/favoris';
 import { trouverPlan } from '../../data/plans';
 import { lireObjectif } from '../../data/reglages';
 import { lireRepas, Repas } from '../../data/repas';
 import {
   additionner,
+  Aliment,
   Bilan,
+  ICONES_DES_REPAS,
+  ideesDeProteines,
   Ingredient,
   NOMS_DES_REPAS,
   repasProbable,
 } from '../../domain/bouffe';
 import { ajouterJours, ecrireDate } from '../../domain/dates';
-import { ecrireKcal, ecrirePortion } from '../../domain/textes';
+import { TYPES_DE_REPAS } from '../../domain/formats';
+import { ecrireKcal, ecrireNombre, ecrirePortion } from '../../domain/textes';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
+import { Icone, NomIcone } from '../composants/Icone';
 import { LigneBouton } from '../composants/LigneBouton';
-import { couleurs } from '../theme';
+import { couleurs, tailles, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
 import { AlimentsEcran } from './AlimentsEcran';
 import { RepasEcran } from './RepasEcran';
@@ -34,16 +40,21 @@ export function BouffeEcran() {
   const date = ajouterJours(vraieDate, -joursEnArriere);
 
   const [repas, setRepas] = useState<Repas[]>([]);
+  const [repasDHier, setRepasDHier] = useState<Repas[]>([]);
   const [favoris, setFavoris] = useState<Favori[]>([]);
+  const [aliments, setAliments] = useState<Aliment[]>([]);
   const [objectif, setObjectif] = useState<Bilan | null>(null);
   const [repasOuvert, setRepasOuvert] = useState<Repas | null>(null);
   const [voirAliments, setVoirAliments] = useState(false);
 
   const recharger = useCallback(async () => {
+    const hier = ajouterJours(date, -1);
     const plan = await trouverPlan(db, date);
     if (plan) setObjectif(await lireObjectif(db, plan));
-    setRepas(await lireRepas(db, date, date));
+    setRepas(dansLOrdre(await lireRepas(db, date, date)));
+    setRepasDHier(await lireRepas(db, hier, hier));
     setFavoris(await lireFavoris(db));
+    setAliments(await lireAliments(db));
   }, [db, date]);
 
   useFocusEffect(
@@ -78,19 +89,16 @@ export function BouffeEcran() {
     );
   }
 
-  function nouveauRepas(ingredients: Ingredient[]) {
-    setRepasOuvert({
-      id: null,
-      date,
-      type: repasProbable(new Date().getHours()),
-      ingredients,
-    });
+  function nouveauRepas(ingredients: Ingredient[], type = repasProbable(new Date().getHours())) {
+    setRepasOuvert({ id: null, date, type, ingredients });
   }
 
   const total = additionner(repas.flatMap((r) => r.ingredients));
+  const manque = objectif.proteines - total.proteines;
+  const idees = ideesDeProteines(aliments, manque);
 
   return (
-    <Ecran titre="Bouffe" sousTitre={ecrireDate(date)}>
+    <Ecran titre="Bouffe" surTitre={ecrireDate(date)}>
       <Carte>
         <BarreObjectif
           nom="Calories"
@@ -105,11 +113,24 @@ export function BouffeEcran() {
           unite="g"
           petite
         />
-        <GrosBouton texte="Ajouter un repas" onPress={() => nouveauRepas([])} />
+        <GrosBouton texte="Ajouter un repas" icone="plus" onPress={() => nouveauRepas([])} />
       </Carte>
 
+      {idees.length > 0 && (
+        <Carte titre={`Il manque ${ecrireNombre(manque)} g de protéines`} icone="arm-flex">
+          <Text style={[textes.discret, styles.idees]}>
+            Par exemple{' '}
+            {idees.map((i) => `${ecrirePortion(i.quantite, i.unite)} de ${i.nom.toLowerCase()}`).join(', ou ')}.
+          </Text>
+        </Carte>
+      )}
+
+      {repas.map((r) => (
+        <CarteRepas key={r.id} repas={r} onPress={() => setRepasOuvert(r)} />
+      ))}
+
       {favoris.length > 0 && (
-        <Carte titre="Favoris">
+        <Carte titre="Favoris" icone="star">
           {favoris.map((favori) => (
             <LigneBouton
               key={favori.id}
@@ -121,51 +142,103 @@ export function BouffeEcran() {
         </Carte>
       )}
 
-      {repas.map((r) => (
-        <Carte key={r.id} titre={NOMS_DES_REPAS[r.type]}>
-          {r.ingredients.map((ing, i) => (
-            <Text key={i} style={styles.ingredient}>
-              {ing.nom} – {ecrirePortion(ing.quantite, ing.unite)}
-            </Text>
+      {/* Manger la même chose deux jours de suite, ça a un nom : le meal prep. Ou la flemme. */}
+      {repasDHier.length > 0 && (
+        <Carte titre="Comme la veille" icone="repeat">
+          {repasDHier.map((r) => (
+            <LigneBouton
+              key={r.id}
+              nom={NOMS_DES_REPAS[r.type]}
+              sousNom={r.ingredients.map((ing) => ing.nom).join(' · ')}
+              detail={ecrireKcal(additionner(r.ingredients).kcal)}
+              onPress={() => nouveauRepas(r.ingredients, r.type)}
+            />
           ))}
-          <LigneBouton
-            nom={ecrireKcal(additionner(r.ingredients).kcal)}
-            detail="Modifier"
-            onPress={() => setRepasOuvert(r)}
-          />
         </Carte>
-      ))}
+      )}
 
-      <View style={styles.jours}>
-        <View style={styles.moitie}>
-          <GrosBouton
-            texte="Jour d'avant"
-            discret
-            onPress={() => setJoursEnArriere(joursEnArriere + 1)}
-          />
-        </View>
-        {joursEnArriere > 0 && (
-          <View style={styles.moitie}>
-            <GrosBouton texte="Aujourd'hui" discret onPress={() => setJoursEnArriere(0)} />
-          </View>
-        )}
-      </View>
-      <GrosBouton texte="Mes aliments" discret onPress={() => setVoirAliments(true)} />
+      <GrosBouton
+        texte="Mes aliments"
+        icone="food-apple"
+        style="gris"
+        onPress={() => setVoirAliments(true)}
+      />
+      {joursEnArriere > 0 && (
+        <GrosBouton
+          texte="Revenir à aujourd'hui"
+          icone="chevron-right"
+          style="gris"
+          onPress={() => setJoursEnArriere(0)}
+        />
+      )}
+      <GrosBouton
+        texte="Voir le jour d'avant"
+        icone="chevron-left"
+        style="texte"
+        onPress={() => setJoursEnArriere(joursEnArriere + 1)}
+      />
     </Ecran>
   );
 }
 
+// Le petit-déj d'abord, même si je l'ai noté à 22 h en culpabilisant
+function dansLOrdre(repas: Repas[]): Repas[] {
+  return repas
+    .slice()
+    .sort((a, b) => TYPES_DE_REPAS.indexOf(a.type) - TYPES_DE_REPAS.indexOf(b.type));
+}
+
+// Un repas déjà validé. On touche la carte pour le modifier.
+function CarteRepas({ repas, onPress }: { repas: Repas; onPress: () => void }) {
+  const total = additionner(repas.ingredients);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Modifier : ${NOMS_DES_REPAS[repas.type]}`}
+      style={({ pressed }) => [styles.repas, pressed && styles.appuye]}
+      onPress={onPress}
+    >
+      <View style={styles.entete}>
+        <Icone nom={ICONES_DES_REPAS[repas.type] as NomIcone} couleur={couleurs.jauneQuiPique} />
+        <Text style={[textes.titre, styles.nomRepas]}>{NOMS_DES_REPAS[repas.type]}</Text>
+        <Text style={textes.titre}>{ecrireNombre(total.kcal)}</Text>
+        <Text style={textes.discret}>kcal</Text>
+      </View>
+      {repas.ingredients.map((ing, i) => (
+        <View key={i} style={styles.ingredient}>
+          <Text style={[textes.discret, styles.nomRepas]}>{ing.nom}</Text>
+          <Text style={textes.discret}>{ecrirePortion(ing.quantite, ing.unite)}</Text>
+        </View>
+      ))}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  ingredient: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 22,
+  idees: {
+    marginTop: 6,
   },
-  jours: {
+  repas: {
+    padding: tailles.marge,
+    marginBottom: 12,
+    backgroundColor: couleurs.fondCarte,
+    borderRadius: tailles.arrondi,
+  },
+  appuye: {
+    opacity: 0.6,
+  },
+  entete: {
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
   },
-  moitie: {
+  nomRepas: {
     flex: 1,
+  },
+  ingredient: {
+    flexDirection: 'row',
+    gap: 12,
   },
 });

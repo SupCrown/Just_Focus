@@ -11,7 +11,7 @@ import { resumerPlan } from '../../domain/comparerPlans';
 import { ajouterJours, aujourdhui, ecrireDateCourte, lundiDe } from '../../domain/dates';
 import { CoachPlan } from '../../domain/formats';
 import { compter } from '../../domain/textes';
-import { couleurs } from '../theme';
+import { textes } from '../theme';
 import { Carte } from './Carte';
 import { Choix } from './Choix';
 import { GrosBouton } from './GrosBouton';
@@ -82,7 +82,7 @@ export function CarteCoach({ onNouveauPlan }: Props) {
   const lundi = lundiDe(aujourdhui());
 
   return (
-    <Carte titre="Coach">
+    <Carte titre="Coach" icone="whistle">
       <Choix<Mode>
         options={[
           { valeur: 'fichier', nom: 'Fichier' },
@@ -100,21 +100,26 @@ export function CarteCoach({ onNouveauPlan }: Props) {
         />
       ) : (
         <>
-          <GrosBouton texte="Importer un plan" onPress={() => tenter(importer)} />
+          <GrosBouton
+            texte="Importer un plan"
+            icone="file-import-outline"
+            onPress={() => tenter(importer)}
+          />
           <GrosBouton
             texte="Exporter cette semaine"
-            discret
+            icone="file-export-outline"
+            style="gris"
             onPress={() => tenter(() => exporter(lundi))}
           />
           <GrosBouton
             texte="Exporter la semaine dernière"
-            discret
+            style="texte"
             onPress={() => tenter(() => exporter(ajouterJours(lundi, -7)))}
           />
         </>
       )}
 
-      {message !== '' && <Text style={styles.message}>{message}</Text>}
+      {message !== '' && <Text style={[textes.courant, styles.message]}>{message}</Text>}
     </Carte>
   );
 }
@@ -131,10 +136,10 @@ function PlanEnAttente({ nouveau, actuel, onAppliquer, onAnnuler }: AttenteProps
 
   return (
     <>
-      <Text style={styles.resume}>{resumerPlan(nouveau, actuel)}</Text>
-      <Text style={styles.texte}>{expliquer(nouveau, actuel)}</Text>
-      {!tropVieux && <GrosBouton texte="Appliquer" onPress={onAppliquer} />}
-      <GrosBouton texte="Annuler" discret onPress={onAnnuler} />
+      <Text style={[textes.titre, styles.resume]}>{resumerPlan(nouveau, actuel)}</Text>
+      <Text style={[textes.discret, styles.texte]}>{expliquer(nouveau, actuel)}</Text>
+      {!tropVieux && <GrosBouton texte="Appliquer" icone="check-bold" onPress={onAppliquer} />}
+      <GrosBouton texte="Annuler" style="gris" onPress={onAnnuler} />
     </>
   );
 }
@@ -154,21 +159,12 @@ function expliquer(nouveau: CoachPlan, actuel: CoachPlan): string {
 
 const styles = StyleSheet.create({
   resume: {
-    color: couleurs.texte,
-    fontSize: 17,
-    fontWeight: 'bold',
     marginTop: 16,
   },
   texte: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 21,
-    marginTop: 6,
+    marginTop: 4,
   },
   message: {
-    color: couleurs.texte,
-    fontSize: 15,
-    lineHeight: 21,
     marginTop: 12,
   },
 });

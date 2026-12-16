@@ -26,8 +26,9 @@ import { ChoixQuantite } from '../composants/ChoixQuantite';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { LigneBouton } from '../composants/LigneBouton';
-import { couleurs } from '../theme';
+import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
+import { decrireAliment } from './AlimentsEcran';
 
 // Au-delà, on ne cherche plus, on fait défiler en ayant faim
 const MAX_RESULTATS = 6;
@@ -126,7 +127,7 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
             <LigneBouton
               key={aliment.id}
               nom={aliment.nom}
-              detail={`${ecrireKcal(aliment.kcal)} / ${ecrirePortion(aliment.quantite, aliment.unite)}`}
+              sousNom={decrireAliment(aliment)}
               onPress={() =>
                 setEnMain({
                   ingredient: servir(aliment, quantiteDeBase(aliment.unite)),
@@ -135,23 +136,25 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
               }
             />
           ))}
-          <Text style={styles.info}>
+          <Text style={[textes.discret, styles.info]}>
             {montrerListe ? expliquerRecherche(trouves.length) : ''}
           </Text>
         </>
       )}
 
       {assiette.length > 0 && (
-        <Carte titre="Ce repas">
+        <Carte titre="Ce repas" icone="silverware-fork-knife" enAvant>
           {assiette.map((ing, i) => (
             <LigneBouton
               key={i}
-              nom={`${ing.nom} – ${ecrirePortion(ing.quantite, ing.unite)}`}
+              nom={ing.nom}
+              sousNom={ecrirePortion(ing.quantite, ing.unite)}
               detail={ecrireKcal(ing.kcal)}
               onPress={() => setEnMain({ ingredient: ing, place: i })}
             />
           ))}
 
+          <View style={styles.petitEspace} />
           <BarreObjectif
             nom="Calories"
             valeur={dejaMange.kcal}
@@ -167,30 +170,35 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
             unite="g"
             petite
           />
-          <Text style={styles.apercu}>
+          <Text style={[textes.courant, styles.apercu]}>
             Ce repas : +{ecrireKcal(ceRepas.kcal)} →{' '}
             {reste >= 0
               ? `il te restera ${ecrireKcal(reste)}`
               : `tu dépasses de ${ecrireKcal(-reste)}`}
           </Text>
 
-          <GrosBouton texte="Valider le repas" onPress={valider} />
+          <GrosBouton texte="Valider le repas" icone="check-bold" onPress={valider} />
         </Carte>
       )}
 
       {assiette.length > 0 && nomFavori === null && !favoriRange && (
-        <GrosBouton texte="Ajouter aux favoris" discret onPress={() => setNomFavori('')} />
+        <GrosBouton
+          texte="Ajouter aux favoris"
+          icone="star-outline"
+          style="gris"
+          onPress={() => setNomFavori('')}
+        />
       )}
       {nomFavori !== null && (
-        <Carte titre="Nouveau favori">
+        <Carte titre="Nouveau favori" icone="star">
           <ChampTexte nom="Nom du repas" saisie={nomFavori} onChange={setNomFavori} />
           <GrosBouton texte="Enregistrer le favori" onPress={rangerEnFavori} />
         </Carte>
       )}
-      {favoriRange && <Text style={styles.info}>C'est dans tes favoris.</Text>}
+      {favoriRange && <Text style={[textes.discret, styles.info]}>C'est dans tes favoris.</Text>}
 
       {depart.id !== null && <BoutonDanger texte="Supprimer le repas" onConfirmer={supprimer} />}
-      {!enMain && <GrosBouton texte="Annuler" discret onPress={onFini} />}
+      {!enMain && <GrosBouton texte="Annuler" style="texte" onPress={onFini} />}
     </Ecran>
   );
 }
@@ -205,15 +213,14 @@ const styles = StyleSheet.create({
   espace: {
     height: 16,
   },
+  petitEspace: {
+    height: 12,
+  },
   info: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
     marginTop: 8,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   apercu: {
-    color: couleurs.texte,
-    fontSize: 16,
     marginTop: 12,
   },
 });

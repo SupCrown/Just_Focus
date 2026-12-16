@@ -48,7 +48,7 @@ export async function trouverPlanDuMoment(
 
 // Les séries de la dernière fois que j'ai fait cet exercice (séances terminées seulement).
 // On peut demander "depuis telle date" et "dans telle séance".
-async function seriesDeLaDerniereFois(
+export async function seriesDeLaDerniereFois(
   db: SQLiteDatabase,
   nomExo: string,
   depuis = '',

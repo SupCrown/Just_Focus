@@ -2,24 +2,28 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciceDeSeance, SerieFaite } from '../../data/seances';
+import { seFaitALaBarre } from '../../domain/disques';
 import { calculerEchauffement, meriteUnEchauffement } from '../../domain/echauffement';
-import { hautDeFourchette } from '../../domain/progression';
-import { ecrireDuree, ecrireKg } from '../../domain/textes';
-import { couleurs, polices, tailles } from '../theme';
-import { Carte } from './Carte';
+import { hautDeFourchette, Serie } from '../../domain/progression';
+import { ecrireDuree, ecrireKg, ecrireQuantite } from '../../domain/textes';
+import { couleurs, polices, tailles, textes } from '../theme';
 import { GrosBouton } from './GrosBouton';
+import { Icone, NomIcone } from './Icone';
 import { SerieAFaire } from './SerieAFaire';
 
 type Props = {
   exo: ExerciceDeSeance;
+  // Les séries de la dernière séance, pour savoir quoi battre
+  derniereFois: Serie[];
   ouvert: boolean;
   onOuvrir: () => void;
-  onValider: (serie: SerieFaite) => void;
+  onValider: (serie: Serie & { numero: number }) => void;
   // Absent quand c'est le dernier exo : il n'y a plus rien d'autre à faire en attendant
   onExercicePris?: () => void;
 };
 
-export function CarteExercice({ exo, ouvert, onOuvrir, onValider, onExercicePris }: Props) {
+export function CarteExercice(props: Props) {
+  const { exo, derniereFois, ouvert, onOuvrir, onValider, onExercicePris } = props;
   // Le numéro de la série qu'on corrige, si on en corrige une
   const [aCorriger, setACorriger] = useState<number | null>(null);
 
@@ -28,21 +32,30 @@ export function CarteExercice({ exo, ouvert, onOuvrir, onValider, onExercicePris
 
   if (!ouvert) {
     return (
-      <Pressable accessibilityRole="button" onPress={onOuvrir}>
-        <Carte>
-          <View style={styles.ligne}>
-            <Text style={[styles.nomFerme, fini && styles.nomFini]}>{exo.nom}</Text>
-            <Text style={styles.compteur}>
-              {fini ? 'Fait' : `${faites} / ${exo.series_visees}`}
-            </Text>
-          </View>
-        </Carte>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={exo.nom}
+        style={styles.ferme}
+        onPress={onOuvrir}
+      >
+        <View style={styles.noms}>
+          <Text style={[textes.courant, fini && styles.nomFini]}>{exo.nom}</Text>
+          <Text style={textes.discret}>
+            {exo.series_visees} × {exo.reps_visees} · {ecrireKg(exo.kg_vises)}
+          </Text>
+        </View>
+        {fini ? (
+          <Icone nom="check-bold" couleur={couleurs.jauneQuiPique} />
+        ) : (
+          <PointsDeSeries faites={faites} total={exo.series_visees} />
+        )}
       </Pressable>
     );
   }
 
   const derniereCharge = faites > 0 ? exo.series[faites - 1].kg : exo.kg_vises;
   const serieACorriger = exo.series.find((s) => s.numero === aCorriger);
+  const aLaBarre = seFaitALaBarre(exo.nom);
 
   function corriger(kg: number, reps: number) {
     if (aCorriger !== null) onValider({ numero: aCorriger, kg, reps });
@@ -50,36 +63,35 @@ export function CarteExercice({ exo, ouvert, onOuvrir, onValider, onExercicePris
   }
 
   return (
-    <Carte titre={exo.nom} enAvant>
-      <Text style={styles.objectif}>
-        {exo.series_visees} × {exo.reps_visees} · {ecrireKg(exo.kg_vises)}
-      </Text>
-      <Text style={styles.info}>
-        {exo.echec_permis
-          ? "Dernière série : échec autorisé"
-          : `Garde ${exo.reserve} reps en réserve`}
-        {exo.repos_s > 0 && ` · Repos ${ecrireDuree(exo.repos_s)}`}
-      </Text>
-      {exo.consigne !== '' && <Text style={styles.info}>{exo.consigne}</Text>}
+    <View style={styles.ouvert}>
+      <View style={styles.entete}>
+        <Text style={styles.nomOuvert}>{exo.nom}</Text>
+        <PointsDeSeries faites={faites} total={exo.series_visees} />
+      </View>
+
+      <View style={styles.objectifs}>
+        <Objectif nom="Séries" valeur={String(exo.series_visees)} />
+        <Objectif nom="Reps" valeur={exo.reps_visees} />
+        <Objectif nom="Kg" valeur={exo.kg_vises === null ? '?' : ecrireQuantite(exo.kg_vises)} />
+        {exo.repos_s > 0 && <Objectif nom="Repos" valeur={ecrireDuree(exo.repos_s)} />}
+      </View>
+
+      {derniereFois.length > 0 && (
+        <Info icone="history" texte={`Dernière fois : ${resumerSeries(derniereFois)}`} />
+      )}
+      <Info
+        icone="target"
+        texte={
+          exo.echec_permis
+            ? 'Dernière série : échec autorisé'
+            : `Garde ${exo.reserve} reps en réserve`
+        }
+      />
+      {exo.consigne !== '' && <Info icone="information-outline" texte={exo.consigne} />}
 
       {faites === 0 && exo.kg_vises !== null && meriteUnEchauffement(exo.nom) && (
         <Echauffement kg={exo.kg_vises} />
       )}
-
-      {exo.series.map((serie) => (
-        <Pressable
-          key={serie.numero}
-          accessibilityRole="button"
-          accessibilityLabel={`Corriger la série ${serie.numero}`}
-          style={styles.serieFaite}
-          onPress={() => setACorriger(serie.numero)}
-        >
-          <Text style={styles.serieTexte}>
-            Série {serie.numero} : {ecrireKg(serie.kg)} × {serie.reps}
-          </Text>
-          <Text style={styles.info}>Corriger</Text>
-        </Pressable>
-      ))}
 
       {serieACorriger ? (
         <SerieAFaire
@@ -87,6 +99,7 @@ export function CarteExercice({ exo, ouvert, onOuvrir, onValider, onExercicePris
           numero={serieACorriger.numero}
           kgDepart={serieACorriger.kg}
           repsDepart={serieACorriger.reps}
+          aLaBarre={aLaBarre}
           onValider={corriger}
         />
       ) : (
@@ -98,78 +111,212 @@ export function CarteExercice({ exo, ouvert, onOuvrir, onValider, onExercicePris
             numero={faites + 1}
             kgDepart={derniereCharge}
             repsDepart={hautDeFourchette(exo.reps_visees)}
+            aLaBarre={aLaBarre}
             onValider={(kg, reps) => onValider({ numero: faites + 1, kg, reps })}
           />
         )
       )}
 
-      {!fini && onExercicePris && (
-        <GrosBouton texte="Exercice pris" discret onPress={onExercicePris} />
+      {/* Les séries faites vont en dessous : comme ça "Valider" ne bouge pas sous mon pouce */}
+      {exo.series.length > 0 && (
+        <View style={styles.seriesFaites}>
+          {exo.series.map((serie) => (
+            <LigneSerie
+              key={serie.numero}
+              serie={serie}
+              onCorriger={() => setACorriger(serie.numero)}
+            />
+          ))}
+        </View>
       )}
-    </Carte>
+
+      {!fini && onExercicePris && (
+        <GrosBouton
+          texte="Exercice pris"
+          icone="account-clock"
+          style="texte"
+          onPress={onExercicePris}
+        />
+      )}
+    </View>
+  );
+}
+
+// "65 × 8 · 65 × 8 · 65 × 7"
+function resumerSeries(series: Serie[]): string {
+  return series.map((s) => `${ecrireQuantite(s.kg)} × ${s.reps}`).join(' · ');
+}
+
+// Un petit carré par série, jaune quand c'est fait
+function PointsDeSeries({ faites, total }: { faites: number; total: number }) {
+  return (
+    <View style={styles.points} accessibilityLabel={`${faites} séries sur ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} style={[styles.point, i < faites && styles.pointFait]} />
+      ))}
+    </View>
+  );
+}
+
+function Objectif({ nom, valeur }: { nom: string; valeur: string }) {
+  return (
+    <View>
+      <Text style={textes.etiquette}>{nom}</Text>
+      <Text style={styles.valeur}>{valeur}</Text>
+    </View>
+  );
+}
+
+function Info({ icone, texte }: { icone: NomIcone; texte: string }) {
+  return (
+    <View style={styles.info}>
+      <Icone nom={icone} taille={18} couleur={couleurs.texteDiscret} />
+      <Text style={[textes.discret, styles.noms]}>{texte}</Text>
+    </View>
+  );
+}
+
+function LigneSerie({ serie, onCorriger }: { serie: SerieFaite; onCorriger: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Corriger la série ${serie.numero}`}
+      style={styles.ligneSerie}
+      onPress={onCorriger}
+    >
+      <Text style={styles.numero}>{serie.numero}</Text>
+      <Text style={[styles.serieFaite, styles.noms]}>
+        {ecrireKg(serie.kg)} × {serie.reps}
+      </Text>
+      {serie.record === 1 && <Icone nom="trophy" taille={20} couleur={couleurs.jauneQuiPique} />}
+      <Icone nom="pencil" taille={18} couleur={couleurs.texteDiscret} />
+    </Pressable>
   );
 }
 
 function Echauffement({ kg }: { kg: number }) {
   return (
     <View style={styles.echauffement}>
-      <Text style={styles.serieTexte}>Échauffement</Text>
-      {calculerEchauffement(kg).map((serie, i) => (
-        <Text key={i} style={styles.info}>
-          {i === 0 ? 'Barre vide' : ecrireKg(serie.kg)} × {serie.reps}
-        </Text>
-      ))}
+      <Text style={textes.etiquette}>Échauffement</Text>
+      <View style={styles.paliers}>
+        {calculerEchauffement(kg).map((serie, i) => (
+          <View key={i} style={styles.palier}>
+            <Text style={styles.palierKg}>{ecrireQuantite(serie.kg)}</Text>
+            <Text style={textes.discret}>× {serie.reps}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  ligne: {
+  ferme: {
+    minHeight: 64,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: tailles.marge,
+    gap: 12,
+    paddingHorizontal: tailles.marge,
+    paddingVertical: 10,
+    marginBottom: 8,
+    backgroundColor: couleurs.fondCarte,
+    borderRadius: tailles.arrondi,
   },
-  nomFerme: {
-    color: couleurs.texte,
-    fontSize: 17,
+  noms: {
     flex: 1,
   },
   nomFini: {
     color: couleurs.texteDiscret,
   },
-  compteur: {
-    color: couleurs.texteDiscret,
-    fontFamily: polices.titre,
-    fontSize: 18,
+  ouvert: {
+    padding: tailles.marge,
+    marginBottom: 8,
+    backgroundColor: couleurs.fondCarte,
+    borderRadius: tailles.arrondi,
+    borderTopColor: couleurs.jauneQuiPique,
+    borderTopWidth: 4,
   },
-  objectif: {
+  entete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  nomOuvert: {
+    ...textes.affiche,
+    flex: 1,
+    fontSize: 32,
+    lineHeight: 34,
+  },
+  points: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  point: {
+    width: 10,
+    height: 18,
+    backgroundColor: couleurs.bordure,
+  },
+  pointFait: {
+    backgroundColor: couleurs.jauneQuiPique,
+  },
+  objectifs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 24,
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  valeur: {
     color: couleurs.texte,
     fontFamily: polices.titre,
-    fontSize: 26,
-    marginTop: 4,
+    fontSize: 28,
+    lineHeight: 32,
   },
   info: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 22,
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
   },
   echauffement: {
-    marginTop: 12,
-    paddingTop: 12,
+    marginTop: 16,
+  },
+  paliers: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 6,
+  },
+  palier: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 6,
+    backgroundColor: couleurs.fondBouton,
+    borderRadius: tailles.arrondi,
+  },
+  palierKg: {
+    color: couleurs.texte,
+    fontFamily: polices.titre,
+    fontSize: 22,
+  },
+  seriesFaites: {
+    marginTop: 14,
+  },
+  ligneSerie: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     borderTopColor: couleurs.bordure,
-    borderTopWidth: tailles.bordure,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  numero: {
+    width: 18,
+    color: couleurs.texteDiscret,
+    fontFamily: polices.titre,
+    fontSize: 20,
   },
   serieFaite: {
-    minHeight: 44,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottomColor: couleurs.bordure,
-    borderBottomWidth: tailles.bordure,
-  },
-  serieTexte: {
     color: couleurs.texte,
-    fontSize: 16,
+    fontFamily: polices.titre,
+    fontSize: 22,
   },
 });

@@ -1,4 +1,7 @@
+import { Barlow_500Medium } from '@expo-google-fonts/barlow/500Medium';
+import { Barlow_700Bold } from '@expo-google-fonts/barlow/700Bold';
 import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed/700Bold';
+import { BarlowCondensed_800ExtraBold_Italic } from '@expo-google-fonts/barlow-condensed/800ExtraBold_Italic';
 import { useFonts } from 'expo-font';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -10,10 +13,15 @@ import { Navigation } from './src/ui/Navigation';
 import { couleurs } from './src/ui/theme';
 
 export default function App() {
-  const [policeArrivee, policeEnFuite] = useFonts({ BarlowCondensed_700Bold });
+  const [policesArrivees, policesEnFuite] = useFonts({
+    Barlow_500Medium,
+    Barlow_700Bold,
+    BarlowCondensed_700Bold,
+    BarlowCondensed_800ExtraBold_Italic,
+  });
 
-  // On attend la police. Si elle plante, tant pis, on affiche l'app quand même.
-  if (!policeArrivee && !policeEnFuite) {
+  // On attend les polices. Si elles plantent, tant pis, on affiche l'app quand même.
+  if (!policesArrivees && !policesEnFuite) {
     return <View style={{ flex: 1, backgroundColor: couleurs.fond }} />;
   }
 

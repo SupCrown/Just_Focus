@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { couleurs, polices, tailles } from '../theme';
+import { Icone, NomIcone } from './Icone';
 
 // Anti-tremblote : deux appuis en moins d'une demi-seconde comptent pour un seul.
 // La variable est partagée par tous les boutons exprès, parce que "Valider la série 1"
@@ -18,54 +19,70 @@ function siPasDeTremblote(action: () => void) {
 type Props = {
   texte: string;
   onPress: () => void;
-  // "discret" = juste une bordure, pour les actions moins importantes
-  discret?: boolean;
+  icone?: NomIcone;
+  // jaune = l'action principale (une seule par écran, sinon plus rien n'est principal)
+  // gris = une autre action. texte = juste du texte, pour annuler ou revenir.
+  style?: 'jaune' | 'gris' | 'texte' | 'noir';
 };
 
-export function GrosBouton({ texte, onPress, discret = false }: Props) {
+export function GrosBouton({ texte, onPress, icone, style = 'jaune' }: Props) {
+  const couleur = COULEURS_DU_TEXTE[style];
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => siPasDeTremblote(onPress)}
-      style={({ pressed }) => [
-        styles.bouton,
-        discret ? styles.discret : styles.plein,
-        pressed && styles.appuye,
-      ]}
+      style={({ pressed }) => [styles.bouton, styles[style], pressed && styles.appuye]}
     >
-      <Text style={[styles.texte, discret && styles.texteDiscret]}>{texte}</Text>
+      {icone && <Icone nom={icone} couleur={couleur} />}
+      <Text style={[styles.mot, style === 'texte' && styles.petitMot, { color: couleur }]}>
+        {texte}
+      </Text>
     </Pressable>
   );
 }
 
+const COULEURS_DU_TEXTE = {
+  jaune: couleurs.fond,
+  gris: couleurs.texte,
+  texte: couleurs.texteDiscret,
+  noir: couleurs.jauneQuiPique,
+};
+
 const styles = StyleSheet.create({
   bouton: {
     minHeight: tailles.doigtsMoites,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
     paddingHorizontal: tailles.marge,
     borderRadius: tailles.arrondi,
-    borderWidth: tailles.bordure,
     marginTop: 12,
   },
-  plein: {
+  jaune: {
     backgroundColor: couleurs.jauneQuiPique,
-    borderColor: couleurs.jauneQuiPique,
   },
-  discret: {
-    borderColor: couleurs.bordure,
+  gris: {
+    backgroundColor: couleurs.fondBouton,
+  },
+  texte: {
+    backgroundColor: 'transparent',
+  },
+  noir: {
+    backgroundColor: couleurs.fond,
   },
   appuye: {
     opacity: 0.6,
   },
-  texte: {
-    color: couleurs.fond,
+  mot: {
     fontFamily: polices.titre,
-    fontSize: 20,
+    fontSize: 21,
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
     textAlign: 'center',
   },
-  texteDiscret: {
-    color: couleurs.texte,
+  petitMot: {
+    fontSize: 17,
   },
 });

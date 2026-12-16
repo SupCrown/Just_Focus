@@ -1,49 +1,55 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import { oublierFinDuRepos, prevenirFinDuRepos } from '../../data/notifications';
+import { seriesDeLaDerniereFois } from '../../data/plans';
 import {
   enregistrerSerie,
   ExerciceDeSeance,
   FinDeSeance,
   repousserExercice,
   Seance,
-  SerieFaite,
   supprimerSeance,
   terminerSeance,
   trouverDouleurPrecedente,
 } from '../../data/seances';
 import { ecrireDate } from '../../domain/dates';
 import { Finition } from '../../domain/formats';
+import { Serie } from '../../domain/progression';
 import { ecrireKg, resumerFinition } from '../../domain/textes';
+import { BarreBlocs } from '../composants/BarreBlocs';
 import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { CarteExercice } from '../composants/CarteExercice';
 import { CaseACocher } from '../composants/CaseACocher';
 import { Ecran } from '../composants/Ecran';
 import { FormulaireFin } from '../composants/FormulaireFin';
+import { Icone } from '../composants/Icone';
 import { Minuteur } from '../composants/Minuteur';
-import { couleurs, polices, tailles } from '../theme';
+import { couleurs, polices, textes } from '../theme';
 
 type Props = {
   seance: Seance;
   finitions: Finition[];
   // Prévient l'écran du dessus que la base a changé
   onChange: () => Promise<void>;
+  onTerminee: (seanceId: number) => Promise<void>;
 };
 
-export function SeanceEnCours({ seance, finitions, onChange }: Props) {
+export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props) {
   // Garde l'écran allumé, sinon le téléphone s'endort pendant le repos. Moi aussi d'ailleurs.
   useKeepAwake();
 
   const db = useSQLiteContext();
   const [journee, setJournee] = useState<Journee>(JOURNEE_VIDE);
   const [douleurPrecedente, setDouleurPrecedente] = useState<string | null>(null);
+  // Pour chaque nom d'exercice, les séries de la dernière séance
+  const [dernieresFois, setDernieresFois] = useState<Record<string, Serie[]>>({});
   const [exoChoisi, setExoChoisi] = useState<number | null>(null);
-  const [finDuRepos, setFinDuRepos] = useState<number | null>(null);
+  const [repos, setRepos] = useState<{ fin: number; duree: number } | null>(null);
   const [record, setRecord] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,22 +57,45 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
     trouverDouleurPrecedente(db, seance.id).then(setDouleurPrecedente);
   }, [db, seance.date, seance.id]);
 
+  useEffect(() => {
+    async function chercherLesDernieresFois() {
+      const trouvees: Record<string, Serie[]> = {};
+      for (const exo of seance.exercices) {
+        trouvees[exo.nom] = await seriesDeLaDerniereFois(db, exo.nom);
+      }
+      setDernieresFois(trouvees);
+    }
+    chercherLesDernieresFois();
+    // Une seule fois par séance : le passé ne change pas pendant que je transpire
+  }, [db, seance.id]);
+
   // L'exo ouvert : celui que j'ai touché, sinon le premier pas fini
   const pasFinis = seance.exercices.filter((exo) => exo.series.length < exo.series_visees);
   const exoOuvert = exoChoisi ?? pasFinis[0]?.id;
 
-  function lancerRepos(secondes: number) {
-    const fin = Date.now() + secondes * 1000;
-    setFinDuRepos(fin);
+  const faites = seance.exercices.reduce((total, exo) => total + exo.series.length, 0);
+  const prevues = seance.exercices.reduce((total, exo) => total + exo.series_visees, 0);
+
+  function lancerRepos(fin: number, duree: number) {
+    setRepos({ fin, duree });
     prevenirFinDuRepos(fin);
   }
 
   function arreterRepos() {
-    setFinDuRepos(null);
+    setRepos(null);
     oublierFinDuRepos();
   }
 
-  async function validerSerie(exo: ExerciceDeSeance, serie: SerieFaite) {
+  function decalerRepos(secondes: number) {
+    if (!repos) return;
+    const fin = repos.fin + secondes * 1000;
+    const reste = Math.ceil((fin - Date.now()) / 1000);
+
+    if (reste <= 0) arreterRepos();
+    else lancerRepos(fin, Math.max(repos.duree, reste));
+  }
+
+  async function validerSerie(exo: ExerciceDeSeance, serie: Serie & { numero: number }) {
     const cestUneCorrection = serie.numero <= exo.series.length;
     const cestUnRecord = await enregistrerSerie(db, exo, serie);
 
@@ -74,7 +103,7 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
 
     if (!cestUneCorrection) {
       // Repos à 0 = superset : on enchaîne, pas le temps de souffler
-      if (exo.repos_s > 0) lancerRepos(exo.repos_s);
+      if (exo.repos_s > 0) lancerRepos(Date.now() + exo.repos_s * 1000, exo.repos_s);
       else arreterRepos();
 
       // Dernière série faite : on laisse l'app ouvrir l'exo suivant
@@ -93,7 +122,7 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
   async function terminer(fin: FinDeSeance) {
     arreterRepos();
     await terminerSeance(db, seance.id, fin);
-    await onChange();
+    await onTerminee(seance.id);
   }
 
   async function annuler() {
@@ -137,19 +166,43 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
 
   const bandeauDuBas = (
     <>
-      {record && <Text style={styles.record}>{`Nouveau record\n${record}`}</Text>}
-      {finDuRepos && (
-        <Minuteur key={finDuRepos} fin={finDuRepos} onFermer={arreterRepos} />
+      {record && (
+        <View style={styles.record}>
+          <Icone nom="trophy" taille={26} couleur={couleurs.fond} />
+          <View style={styles.texteRecord}>
+            <Text style={styles.titreRecord}>Nouveau record</Text>
+            <Text style={styles.detailRecord}>{record}</Text>
+          </View>
+        </View>
+      )}
+      {repos && (
+        <Minuteur
+          key={repos.fin}
+          fin={repos.fin}
+          duree={repos.duree}
+          onDecaler={decalerRepos}
+          onFermer={arreterRepos}
+        />
       )}
     </>
   );
 
   return (
-    <Ecran titre={seance.nom} sousTitre={ecrireDate(seance.date)} bas={bandeauDuBas}>
+    <Ecran titre={seance.nom} surTitre={ecrireDate(seance.date)} bas={bandeauDuBas}>
+      {prevues > 0 && (
+        <View style={styles.avancement}>
+          <BarreBlocs rempli={faites / prevues} blocs={prevues} hauteur={12} />
+          <Text style={[textes.etiquette, styles.compteur]}>
+            {faites} / {prevues} séries
+          </Text>
+        </View>
+      )}
+
       {seance.exercices.map((exo) => (
         <CarteExercice
           key={exo.id}
           exo={exo}
+          derniereFois={dernieresFois[exo.nom] ?? []}
           ouvert={exo.id === exoOuvert}
           onOuvrir={() => setExoChoisi(exo.id)}
           onValider={(serie) => validerSerie(exo, serie)}
@@ -157,9 +210,18 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
         />
       ))}
 
-      {finitions.length > 0 && <Carte titre="Pour finir">{finitions.map(caseFinition)}</Carte>}
+      {finitions.length > 0 && (
+        <Carte titre="Pour finir" icone="run-fast">
+          {finitions.map(caseFinition)}
+        </Carte>
+      )}
 
-      <FormulaireFin depart={seance} douleurPrecedente={douleurPrecedente} onTerminer={terminer} />
+      <FormulaireFin
+        depart={seance}
+        douleurPrecedente={douleurPrecedente}
+        toutEstFait={pasFinis.length === 0}
+        onTerminer={terminer}
+      />
 
       <BoutonDanger texte="Annuler et effacer la séance" onConfirmer={annuler} />
     </Ecran>
@@ -167,13 +229,33 @@ export function SeanceEnCours({ seance, finitions, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
+  avancement: {
+    marginTop: -6,
+    marginBottom: 16,
+  },
+  compteur: {
+    marginTop: 6,
+  },
   record: {
-    color: couleurs.fond,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     backgroundColor: couleurs.jauneQuiPique,
-    fontFamily: polices.titre,
-    fontSize: 20,
-    textTransform: 'uppercase',
-    textAlign: 'center',
-    padding: tailles.marge / 2,
+  },
+  texteRecord: {
+    flex: 1,
+  },
+  titreRecord: {
+    ...textes.affiche,
+    color: couleurs.fond,
+    fontSize: 24,
+    lineHeight: 26,
+  },
+  detailRecord: {
+    color: couleurs.fond,
+    fontFamily: polices.gras,
+    fontSize: 16,
   },
 });

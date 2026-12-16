@@ -2,7 +2,7 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import { programmerRappels } from '../../data/notifications';
@@ -11,6 +11,7 @@ import { lireObjectif } from '../../data/reglages';
 import { lireBilanDuJour } from '../../data/repas';
 import {
   commencerSeance,
+  lireDatesDesSeances,
   rouvrirSeance,
   Seance,
   trouverSeanceEnCours,
@@ -19,16 +20,26 @@ import {
 import { Bilan } from '../../domain/bouffe';
 import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
 import { CoachPlan, estUnJourDeRepos } from '../../domain/formats';
+import {
+  compterSeries,
+  estimerMinutes,
+  faireLeBilan,
+  semainesDAffilee,
+} from '../../domain/seance';
 import { compter } from '../../domain/textes';
+import { AfficheSeance } from '../composants/AfficheSeance';
+import { BandeauSemaine } from '../composants/BandeauSemaine';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
 import { CarteCheckIn } from '../composants/CarteCheckIn';
 import { CartePoids } from '../composants/CartePoids';
+import { ChiffresDeSeance } from '../composants/ChiffresDeSeance';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
+import { Icone } from '../composants/Icone';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
 import type { ListeOnglets } from '../Navigation';
-import { couleurs } from '../theme';
+import { couleurs, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
 
 export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglets, 'Aujourdhui'>) {
@@ -41,6 +52,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   const [journee, setJournee] = useState<Journee>(JOURNEE_VIDE);
   const [enCours, setEnCours] = useState<Seance | null>(null);
   const [finie, setFinie] = useState<Seance | null>(null);
+  const [faites, setFaites] = useState<string[]>([]);
 
   const recharger = useCallback(async () => {
     const planDuMoment = await trouverPlanDuMoment(db, date);
@@ -50,6 +62,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     setJournee(await lireJournee(db, date));
     setEnCours(await trouverSeanceEnCours(db));
     setFinie(await trouverSeanceFinie(db, date));
+    setFaites(await lireDatesDesSeances(db));
   }, [db, date]);
 
   // On relit tout à chaque fois qu'on revient sur l'onglet
@@ -69,10 +82,15 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
 
   // En attendant le plan on n'affiche rien, ça dure moins longtemps qu'un clignement d'œil
   if (!plan || !objectif) {
-    return <Ecran titre="Aujourd'hui">{null}</Ecran>;
+    return (
+      <Ecran titre="Aujourd'hui" surTitre={ecrireDate(date)}>
+        {null}
+      </Ecran>
+    );
   }
 
   const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
+  const semaines = semainesDAffilee(faites, date);
 
   async function allerSouffrir() {
     if (jour) await commencerSeance(db, date, jour);
@@ -84,26 +102,29 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     navigation.navigate('Seance');
   }
 
-  function carteSeance() {
+  function blocSeance() {
     if (enCours) {
+      const dejaFaites = enCours.exercices.reduce((total, exo) => total + exo.series.length, 0);
       return (
-        <Carte titre={enCours.nom} enAvant>
-          <Text style={styles.texte}>Séance en cours.</Text>
-          <GrosBouton
-            texte="Reprendre la séance"
-            onPress={() => navigation.navigate('Seance')}
-          />
-        </Carte>
+        <AfficheSeance
+          etiquette="Séance en cours"
+          nom={enCours.nom}
+          details={`${compter(dejaFaites, 'série')} au compteur`}
+          bouton="Reprendre la séance"
+          icone="play"
+          onPress={() => navigation.navigate('Seance')}
+        />
       );
     }
 
     if (finie) {
+      const series = finie.exercices.flatMap((exo) => exo.series);
       return (
-        <Carte titre={finie.nom}>
-          <Text style={styles.texte}>Séance terminée. {resumerSeance(finie)}</Text>
+        <Carte titre={finie.nom} icone="check-bold" aDroite="Terminée">
+          <ChiffresDeSeance bilan={faireLeBilan(series, finie.debut, finie.fin)} />
           <GrosBouton
             texte="Rouvrir la séance"
-            discret
+            style="texte"
             onPress={() => finalementPasFini(finie)}
           />
         </Carte>
@@ -111,68 +132,90 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     }
 
     if (jour && !estUnJourDeRepos(jour)) {
-      const programme = [...jour.exercises, ...jour.finishers].map((truc) => truc.name);
+      const details = [
+        compter(jour.exercises.length, 'exo'),
+        compter(compterSeries(jour), 'série'),
+        `~${estimerMinutes(jour)} min`,
+      ];
       return (
-        <Carte titre={jour.session} enAvant>
-          <Text style={styles.texte}>{programme.join(' · ')}</Text>
-          <GrosBouton texte="Commencer la séance" onPress={allerSouffrir} />
-        </Carte>
+        <AfficheSeance
+          etiquette="Séance du jour"
+          nom={jour.session}
+          details={details.join(' · ')}
+          bouton="Commencer la séance"
+          icone="play"
+          onPress={allerSouffrir}
+        />
       );
     }
 
     return (
-      <Carte titre="Repos">
-        <Text style={styles.texte}>Rien à soulever aujourd'hui. Profite.</Text>
+      <Carte titre="Repos" icone="weather-night">
+        <Text style={[textes.discret, styles.repos]}>Rien à soulever aujourd'hui. Profite.</Text>
       </Carte>
     );
   }
 
   return (
-    <Ecran titre="Aujourd'hui" sousTitre={ecrireDate(date)}>
-      {plan.coachNotes !== '' && <Text style={styles.motDuCoach}>{plan.coachNotes}</Text>}
+    <Ecran titre="Aujourd'hui" surTitre={ecrireDate(date)}>
+      <BandeauSemaine plan={plan} date={date} faites={faites} />
 
-      {carteSeance()}
+      {semaines > 1 && (
+        <View style={styles.ligne}>
+          <Icone nom="fire" couleur={couleurs.jauneQuiPique} />
+          <Text style={textes.courant}>{semaines} semaines d'affilée. Lâche rien.</Text>
+        </View>
+      )}
 
-      <Carte titre="Bouffe">
-        <BarreObjectif
-          nom="Calories"
-          valeur={bilan.kcal}
-          objectif={objectif.kcal}
-          unite="kcal"
-        />
-        <BarreObjectif
-          nom="Protéines"
-          valeur={bilan.proteines}
-          objectif={objectif.proteines}
-          unite="g"
-          petite
-        />
+      {blocSeance()}
+
+      {plan.coachNotes !== '' && (
+        <View style={styles.ligne}>
+          <Icone nom="note-text-outline" couleur={couleurs.texteDiscret} />
+          <Text style={[textes.discret, styles.motDuCoach]}>{plan.coachNotes}</Text>
+        </View>
+      )}
+
+      <Carte titre="Bouffe" icone="food-drumstick">
+        <View style={styles.barres}>
+          <BarreObjectif
+            nom="Calories"
+            valeur={bilan.kcal}
+            objectif={objectif.kcal}
+            unite="kcal"
+          />
+          <BarreObjectif
+            nom="Protéines"
+            valeur={bilan.proteines}
+            objectif={objectif.proteines}
+            unite="g"
+            petite
+          />
+        </View>
       </Carte>
 
       <SuiviDuJour journee={journee} onChange={changerSuivi} />
-      <CarteCheckIn date={date} />
       <CartePoids date={date} />
+      <CarteCheckIn date={date} />
     </Ecran>
   );
 }
 
-// "18 séries au compteur."
-function resumerSeance(seance: Seance): string {
-  const total = seance.exercices.reduce((somme, exo) => somme + exo.series.length, 0);
-  return `${compter(total, 'série')} au compteur.`;
-}
-
 const styles = StyleSheet.create({
-  motDuCoach: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 21,
+  ligne: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
     marginBottom: 16,
+    paddingHorizontal: 4,
   },
-  texte: {
-    color: couleurs.texteDiscret,
-    fontSize: 15,
-    lineHeight: 21,
+  motDuCoach: {
+    flex: 1,
+  },
+  repos: {
     marginTop: 6,
+  },
+  barres: {
+    marginTop: 14,
   },
 });
