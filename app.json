@@ -7,7 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "package": "com.supcrown.justfocus",
       "versionCode": 1,
@@ -47,6 +49,12 @@
           "color": "#C8E600"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5d3681c1-4a9c-4ed9-bfc1-6c27d2f92bc1"
+      }
+    },
+    "owner": "supcrown"
   }
 }
