@@ -4,6 +4,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { expliquerErreur } from '../../data/coach/ApiCoachProvider';
+import { reveillerLeCoach } from '../../data/coach/discussion';
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import {
   enregistrerMotDuSoir,
@@ -52,6 +54,7 @@ import { SuiviDuJour } from '../composants/SuiviDuJour';
 import type { ListeOnglets } from '../Navigation';
 import { couleurs, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
+import { ChatCoachEcran } from './ChatCoachEcran';
 import { SuccesEcran } from './SuccesEcran';
 
 export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglets, 'Aujourdhui'>) {
@@ -67,7 +70,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   const [faites, setFaites] = useState<string[]>([]);
   const [mot, setMot] = useState<MotDuSoir | null>(null);
   const [nouveaux, setNouveaux] = useState<BadgeGagne[]>([]);
-  const [voirSucces, setVoirSucces] = useState(false);
+  // Le coach est en train d'écrire son mot du soir
+  const [coachEcrit, setCoachEcrit] = useState(false);
+  // L'écran ouvert par-dessus celui-ci, avec les boutons en haut à droite
+  const [parDessus, setParDessus] = useState<'succes' | 'coach' | null>(null);
 
   const recharger = useCallback(async () => {
     const planDuMoment = await trouverPlanDuMoment(db, date);
@@ -99,12 +105,31 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     if (champ === 'gourdes') await programmerRappels(db);
   }
 
-  const fermerSucces = useCallback(() => setVoirSucces(false), []);
+  const fermer = useCallback(() => {
+    setParDessus(null);
+    // Le coach a pu changer le programme pendant qu'on discutait
+    recharger();
+  }, [recharger]);
 
   async function apresCheckIn() {
-    const nouveauMot = await preparerMotDuSoir(db, date);
-    await enregistrerMotDuSoir(db, nouveauMot);
+    // D'abord un mot écrit d'avance, pour ne jamais rester sans rien
+    await enregistrerMotDuSoir(db, await preparerMotDuSoir(db, date));
     await recharger();
+
+    // Ensuite, si le coach est branché, le sien prend la place
+    const coach = await reveillerLeCoach(db);
+    if (!coach) return;
+    setCoachEcrit(true);
+    try {
+      const texte = await coach.ecrireMotDuSoir(date);
+      await enregistrerMotDuSoir(db, { date, texte, auteur: 'coach' });
+      setMot(await lireMotDuSoir(db, date));
+    } catch (erreur) {
+      // Tant pis, on garde le premier. Pas de message d'erreur à 22 h, c'est inhumain.
+      console.warn('Mot du coach raté :', expliquerErreur(erreur));
+    } finally {
+      setCoachEcrit(false);
+    }
   }
 
   // En attendant le plan on n'affiche rien, ça dure moins longtemps qu'un clignement d'œil
@@ -116,9 +141,8 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     );
   }
 
-  if (voirSucces) {
-    return <SuccesEcran onFini={fermerSucces} />;
-  }
+  if (parDessus === 'succes') return <SuccesEcran onFini={fermer} />;
+  if (parDessus === 'coach') return <ChatCoachEcran date={date} onFini={fermer} />;
 
   const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
   const semaines = semainesDAffilee(faites, date);
@@ -191,7 +215,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     <Ecran
       titre="Aujourd'hui"
       surTitre={ecrireDate(date)}
-      raccourcis={[{ nom: 'Succès', icone: 'trophy', onPress: () => setVoirSucces(true) }]}
+      raccourcis={[
+        { nom: 'Coach', icone: 'chat', onPress: () => setParDessus('coach') },
+        { nom: 'Succès', icone: 'trophy', onPress: () => setParDessus('succes') },
+      ]}
     >
       <BandeauSemaine plan={plan} date={date} faites={faites} />
 
@@ -202,7 +229,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         </View>
       )}
 
-      {mot && <CarteMotDuSoir mot={mot} />}
+      {mot && <CarteMotDuSoir mot={mot} enAttente={coachEcrit} />}
       <NouveauxBadges gagnes={nouveaux} />
       {blocSeance()}
       <CarteQuete date={date} onReussie={recharger} />

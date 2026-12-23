@@ -10,9 +10,12 @@ type Props = {
   chiffres?: boolean;
   // Plusieurs lignes, pour quand j'ai des choses à dire
   roman?: boolean;
+  // Des points à la place des lettres
+  secret?: boolean;
 };
 
-export function ChampTexte({ nom, saisie, onChange, chiffres = false, roman = false }: Props) {
+export function ChampTexte(props: Props) {
+  const { nom, saisie, onChange, chiffres = false, roman = false, secret = false } = props;
   return (
     <>
       <Text style={[textes.discret, styles.nom]}>{nom}</Text>
@@ -21,6 +24,10 @@ export function ChampTexte({ nom, saisie, onChange, chiffres = false, roman = fa
         style={[styles.champ, chiffres && styles.champChiffres]}
         keyboardType={chiffres ? 'decimal-pad' : 'default'}
         multiline={roman}
+        secureTextEntry={secret}
+        // Pas de majuscule automatique ni de correction sur une clé, ça la casserait
+        autoCapitalize={secret ? 'none' : 'sentences'}
+        autoCorrect={!secret}
         selectionColor={couleurs.jauneQuiPique}
         value={saisie}
         onChangeText={onChange}

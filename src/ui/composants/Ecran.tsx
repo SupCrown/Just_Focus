@@ -1,5 +1,13 @@
-import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useRef } from 'react';
+import {
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { couleurs, polices, tailles, textes } from '../theme';
@@ -16,11 +24,16 @@ type Props = {
   children: ReactNode;
   // Un truc qui reste collé en bas, même quand on fait défiler (le minuteur)
   bas?: ReactNode;
+  // Reste collé en bas quand le contenu grandit (pour une discussion)
+  suivreLeBas?: boolean;
 };
 
 // La base de tous les écrans : fond noir, gros titre, et le contenu en dessous.
 // Comme ça je ne recopie pas 5 fois la même chose (je l'ai fait, puis j'ai pleuré).
-export function Ecran({ titre, surTitre, raccourcis = [], children, bas }: Props) {
+export function Ecran(props: Props) {
+  const { titre, surTitre, raccourcis = [], children, bas, suivreLeBas = false } = props;
+  const defilement = useRef<ScrollViewInstance>(null);
+
   // La place prise par la caméra en haut du téléphone
   const encoche = useSafeAreaInsets().top;
 
@@ -28,6 +41,10 @@ export function Ecran({ titre, surTitre, raccourcis = [], children, bas }: Props
     // "padding" pousse le contenu vers le haut pour que le clavier ne cache pas les champs
     <KeyboardAvoidingView style={styles.fond} behavior="padding">
       <ScrollView
+        ref={defilement}
+        onContentSizeChange={() => {
+          if (suivreLeBas) defilement.current?.scrollToEnd({ animated: false });
+        }}
         contentContainerStyle={[styles.contenu, { paddingTop: encoche + 20 }]}
         // Sans ça, le premier appui ferme juste le clavier et il faut appuyer deux fois.
         // J'ai cru que mon téléphone était cassé.

@@ -9,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 8)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 9)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -71,6 +71,13 @@ export async function preparerBase(db: SQLiteDatabase) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(AJOUTS_VERSION_7);
       await db.execAsync('PRAGMA user_version = 7');
+    });
+  }
+
+  if (version < 8) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_8);
+      await db.execAsync('PRAGMA user_version = 8');
     });
   }
 }
@@ -227,5 +234,19 @@ const AJOUTS_VERSION_7 = `
   CREATE TABLE quetes (
     date TEXT PRIMARY KEY,
     cle TEXT NOT NULL
+  );
+`;
+
+const AJOUTS_VERSION_8 = `
+  -- La discussion de la semaine avec le coach.
+  -- "avant" = le programme et les calories d'avant, pour pouvoir annuler ce qu'il a changé
+  CREATE TABLE discussion (
+    id INTEGER PRIMARY KEY,
+    semaine TEXT NOT NULL,
+    role TEXT NOT NULL,
+    texte TEXT NOT NULL,
+    changements TEXT NOT NULL DEFAULT '',
+    avant TEXT,
+    annule INTEGER NOT NULL DEFAULT 0
   );
 `;

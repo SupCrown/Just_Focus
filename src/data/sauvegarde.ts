@@ -21,7 +21,7 @@ const TABLES = [
 ];
 
 // Ajoutées après la version 1.1 : une vieille sauvegarde ne les a pas, et ce n'est pas grave
-const TABLES_RECENTES = ['messages', 'badges', 'quetes'];
+const TABLES_RECENTES = ['messages', 'badges', 'quetes', 'discussion'];
 
 const TOUTES_LES_TABLES = [...TABLES, ...TABLES_RECENTES];
 

@@ -13,17 +13,15 @@ import { CoachPlan } from '../../domain/formats';
 import { compter } from '../../domain/textes';
 import { textes } from '../theme';
 import { Carte } from './Carte';
-import { Choix } from './Choix';
 import { GrosBouton } from './GrosBouton';
-
-type Mode = 'fichier' | 'api';
 
 type Props = {
   // Prévient l'écran du dessus qu'un nouveau plan est en place
   onNouveauPlan: () => void;
+  onReglerLeCoach: () => void;
 };
 
-export function CarteCoach({ onNouveauPlan }: Props) {
+export function CarteCoach({ onNouveauPlan, onReglerLeCoach }: Props) {
   const db = useSQLiteContext();
   const coach = new FileCoachProvider(db);
 
@@ -75,22 +73,11 @@ export function CarteCoach({ onNouveauPlan }: Props) {
     onNouveauPlan();
   }
 
-  function changerMode(mode: Mode) {
-    setMessage(mode === 'api' ? 'Le mode API arrivera plus tard.' : '');
-  }
-
   const lundi = lundiDe(aujourdhui());
 
   return (
     <Carte titre="Coach" icone="whistle">
-      <Choix<Mode>
-        options={[
-          { valeur: 'fichier', nom: 'Fichier' },
-          { valeur: 'api', nom: 'API (bientôt)' },
-        ]}
-        choisi="fichier"
-        onChoisir={changerMode}
-      />
+      <GrosBouton texte="Coach IA" icone="robot-outline" onPress={onReglerLeCoach} />
 
       {enAttente ? (
         <PlanEnAttente
@@ -103,6 +90,7 @@ export function CarteCoach({ onNouveauPlan }: Props) {
           <GrosBouton
             texte="Importer un plan"
             icone="file-import-outline"
+            style="gris"
             onPress={() => tenter(importer)}
           />
           <GrosBouton

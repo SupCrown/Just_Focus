@@ -16,7 +16,7 @@ export type Diete = {
 
 // Formule de Mifflin-St Jeor : ce que le corps brûle allongé à ne rien faire.
 // C'est une moyenne sur plein de gens, donc à 200 kcal près. La balance tranchera.
-function metabolismeAuRepos({ sexe, age, tailleCm, poidsKg }: Corps): number {
+export function metabolismeAuRepos({ sexe, age, tailleCm, poidsKg }: Corps): number {
   const correction = { homme: 5, femme: -161, autre: -78 }[sexe];
   return 10 * poidsKg + 6.25 * tailleCm - 5 * age + correction;
 }

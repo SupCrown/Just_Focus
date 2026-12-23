@@ -147,8 +147,8 @@ export function PremierLancement({ onFini, onAnnuler }: Props) {
     return (
       <Ecran titre="Just Focus" surTitre={onAnnuler ? 'Nouveau programme' : 'Bienvenue'}>
         <Text style={[textes.courant, styles.intro]}>
-          Quelques questions, et l'app te prépare un programme et tes calories. Rien ne quitte ton
-          téléphone.
+          Quelques questions, et l'app te prépare un programme et tes calories. Tes réponses
+          restent sur ton téléphone.
         </Text>
         <GrosBouton texte="Créer mon programme" icone="play" onPress={() => setEtape(1)} />
         <GrosBouton texte="Profil Josua" icone="account" style="gris" onPress={prendreJosua} />

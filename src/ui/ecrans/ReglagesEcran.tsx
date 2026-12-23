@@ -29,6 +29,7 @@ import { ReglageRappel } from '../composants/ReglageRappel';
 import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 import { PremierLancement } from './PremierLancement';
+import { ReglagesCoachEcran } from './ReglagesCoachEcran';
 
 type ToutesLesInfos = {
   plan: CoachPlan;
@@ -42,8 +43,10 @@ export function ReglagesEcran() {
   const db = useSQLiteContext();
   const [infos, setInfos] = useState<ToutesLesInfos | null>(null);
   const [refaire, setRefaire] = useState(false);
+  const [reglerCoach, setReglerCoach] = useState(false);
 
   const annulerRefaire = useCallback(() => setRefaire(false), []);
+  const fermerCoach = useCallback(() => setReglerCoach(false), []);
 
   const recharger = useCallback(async () => {
     const plan = await trouverPlan(db, aujourdhui());
@@ -75,6 +78,10 @@ export function ReglagesEcran() {
     await programmerRappels(db);
   }
 
+  if (reglerCoach) {
+    return <ReglagesCoachEcran onFini={fermerCoach} />;
+  }
+
   if (refaire) {
     return (
       <RefaireProgramme
@@ -91,7 +98,7 @@ export function ReglagesEcran() {
 
   return (
     <Ecran titre="Réglages" surTitre="Just Focus">
-      <CarteCoach onNouveauPlan={recharger} />
+      <CarteCoach onNouveauPlan={recharger} onReglerLeCoach={() => setReglerCoach(true)} />
 
       <Carte titre="Programme" icone="clipboard-text-outline">
         <Text style={[textes.discret, styles.texte]}>
