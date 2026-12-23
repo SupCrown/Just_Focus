@@ -1,14 +1,16 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { autoriserNotifs, programmerRappels } from '../data/notifications';
+import { programmeExiste } from '../data/programmes';
 import { AujourdhuiEcran } from './ecrans/AujourdhuiEcran';
 import { BouffeEcran } from './ecrans/BouffeEcran';
 import { HistoriqueEcran } from './ecrans/HistoriqueEcran';
+import { PremierLancement } from './ecrans/PremierLancement';
 import { ReglagesEcran } from './ecrans/ReglagesEcran';
 import { SeanceEcran } from './ecrans/SeanceEcran';
 import { Icone, NomIcone } from './composants/Icone';
@@ -53,6 +55,14 @@ export function Navigation() {
   const placeDuBas = useSafeAreaInsets().bottom;
   const db = useSQLiteContext();
   const date = useDateDuJour();
+  // null = on n'a pas encore regardé
+  const [programmePret, setProgrammePret] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    programmeExiste(db).then(setProgrammePret);
+  }, [db]);
+
+  const commencer = useCallback(() => setProgrammePret(true), []);
 
   // Au démarrage et à chaque nouveau jour : on remet les rappels à jour
   useEffect(() => {
@@ -60,6 +70,14 @@ export function Navigation() {
       .catch((erreur) => console.warn('Notifs non autorisées', erreur))
       .finally(() => programmerRappels(db));
   }, [db, date]);
+
+  if (programmePret === null) {
+    return <View style={styles.fond} />;
+  }
+
+  if (!programmePret) {
+    return <PremierLancement onFini={commencer} />;
+  }
 
   return (
     <NavigationContainer theme={themeSalleDeSport}>
@@ -115,6 +133,10 @@ export function Navigation() {
 }
 
 const styles = StyleSheet.create({
+  fond: {
+    flex: 1,
+    backgroundColor: couleurs.fond,
+  },
   icone: {
     width: 46,
     height: 28,

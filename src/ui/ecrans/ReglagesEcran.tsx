@@ -27,6 +27,8 @@ import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { ReglageRappel } from '../composants/ReglageRappel';
 import { textes } from '../theme';
+import { useBoutonRetour } from '../useBoutonRetour';
+import { PremierLancement } from './PremierLancement';
 
 type ToutesLesInfos = {
   plan: CoachPlan;
@@ -39,6 +41,9 @@ type ToutesLesInfos = {
 export function ReglagesEcran() {
   const db = useSQLiteContext();
   const [infos, setInfos] = useState<ToutesLesInfos | null>(null);
+  const [refaire, setRefaire] = useState(false);
+
+  const annulerRefaire = useCallback(() => setRefaire(false), []);
 
   const recharger = useCallback(async () => {
     const plan = await trouverPlan(db, aujourdhui());
@@ -70,11 +75,36 @@ export function ReglagesEcran() {
     await programmerRappels(db);
   }
 
+  if (refaire) {
+    return (
+      <RefaireProgramme
+        onFini={() => {
+          setRefaire(false);
+          recharger();
+        }}
+        onAnnuler={annulerRefaire}
+      />
+    );
+  }
+
   const cles = Object.keys(infos.rappels) as CleRappel[];
 
   return (
     <Ecran titre="Réglages" surTitre="Just Focus">
       <CarteCoach onNouveauPlan={recharger} />
+
+      <Carte titre="Programme" icone="clipboard-text-outline">
+        <Text style={[textes.discret, styles.texte]}>
+          Change de but, de nombre de séances ou de focus. L'ancien programme reste archivé et ton
+          historique ne bouge pas.
+        </Text>
+        <GrosBouton
+          texte="Refaire mon programme"
+          icone="refresh"
+          style="gris"
+          onPress={() => setRefaire(true)}
+        />
+      </Carte>
 
       <CarteObjectif
         // Si l'objectif change ailleurs (nouveau plan), les champs repartent avec les bons chiffres
@@ -112,6 +142,12 @@ export function ReglagesEcran() {
       <CarteSauvegarde onRestauree={recharger} />
     </Ecran>
   );
+}
+
+// Les mêmes questions qu'au début, avec le bouton retour d'Android en plus
+function RefaireProgramme(props: { onFini: () => void; onAnnuler: () => void }) {
+  useBoutonRetour(props.onAnnuler);
+  return <PremierLancement {...props} />;
 }
 
 type ObjectifProps = { depart: Bilan; onEnregistrer: (objectif: Bilan) => void };

@@ -9,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 6)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 7)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -55,6 +55,15 @@ export async function preparerBase(db: SQLiteDatabase) {
     await db.withTransactionAsync(async () => {
       await db.execAsync("ALTER TABLE exercices ADD COLUMN commentaire TEXT NOT NULL DEFAULT ''");
       await db.execAsync('PRAGMA user_version = 5');
+    });
+  }
+
+  if (version < 6) {
+    await db.withTransactionAsync(async () => {
+      // Base toute neuve : on retire mon programme, chacun choisira le sien au premier lancement.
+      // Si l'app était déjà installée, on ne touche surtout à rien.
+      if (version === 0) await db.execAsync('DELETE FROM plans');
+      await db.execAsync('PRAGMA user_version = 6');
     });
   }
 }

@@ -5,7 +5,7 @@ import { CoachPlan } from '../domain/formats';
 import { Rappels, RAPPELS_DE_BASE } from '../domain/rappels';
 
 // Une petite table clé / valeur. La valeur est du JSON, donc on peut y ranger ce qu'on veut.
-async function lireReglage<T>(db: SQLiteDatabase, cle: string, parDefaut: T): Promise<T> {
+export async function lireReglage<T>(db: SQLiteDatabase, cle: string, parDefaut: T): Promise<T> {
   const ligne = await db.getFirstAsync<{ valeur: string }>(
     'SELECT valeur FROM reglages WHERE cle = ?',
     cle
@@ -13,7 +13,7 @@ async function lireReglage<T>(db: SQLiteDatabase, cle: string, parDefaut: T): Pr
   return ligne ? JSON.parse(ligne.valeur) : parDefaut;
 }
 
-async function ecrireReglage(db: SQLiteDatabase, cle: string, valeur: unknown) {
+export async function ecrireReglage(db: SQLiteDatabase, cle: string, valeur: unknown) {
   await db.runAsync(
     'INSERT OR REPLACE INTO reglages (cle, valeur) VALUES (?, ?)',
     cle,
