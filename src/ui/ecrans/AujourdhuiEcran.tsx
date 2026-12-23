@@ -35,6 +35,7 @@ import { compter } from '../../domain/textes';
 import { AfficheSeance } from '../composants/AfficheSeance';
 import { BandeauSemaine } from '../composants/BandeauSemaine';
 import { BarreObjectif } from '../composants/BarreObjectif';
+import { CapsuleOuverte } from '../composants/CapsuleOuverte';
 import { Carte } from '../composants/Carte';
 import { CarteCheckIn } from '../composants/CarteCheckIn';
 import { CarteMotDuSoir } from '../composants/CarteMotDuSoir';
@@ -211,6 +212,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         </View>
       )}
 
+      <CapsuleOuverte date={date} />
       {mot && <CarteMotDuSoir mot={mot} enAttente={coachEcrit} />}
       <NouveauxBadges gagnes={nouveaux} />
       {blocSeance()}

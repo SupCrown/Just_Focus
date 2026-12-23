@@ -9,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 10)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 11)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -85,6 +85,13 @@ export async function preparerBase(db: SQLiteDatabase) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(AJOUTS_VERSION_9);
       await db.execAsync('PRAGMA user_version = 9');
+    });
+  }
+
+  if (version < 10) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_10);
+      await db.execAsync('PRAGMA user_version = 10');
     });
   }
 }
@@ -261,4 +268,15 @@ const AJOUTS_VERSION_8 = `
 const AJOUTS_VERSION_9 = `
   -- 1 = séance faite un jour sans. Elle compte, mais pas pour choisir les prochaines charges.
   ALTER TABLE seances ADD COLUMN allegee INTEGER NOT NULL DEFAULT 0;
+`;
+
+const AJOUTS_VERSION_10 = `
+  -- Les messages à moi-même, fermés jusqu'à leur date d'ouverture
+  CREATE TABLE capsules (
+    id INTEGER PRIMARY KEY,
+    creee TEXT NOT NULL,
+    ouverture TEXT NOT NULL,
+    texte TEXT NOT NULL,
+    lue INTEGER NOT NULL DEFAULT 0
+  );
 `;

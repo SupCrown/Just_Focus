@@ -88,3 +88,9 @@ export function ecrireDate(dateTexte: string): string {
   const numero = jour === 1 ? '1er' : jour;
   return `${NOMS_DES_JOURS[jourDeLaSemaine(dateTexte)]} ${numero} ${MOIS[mois - 1]}`;
 }
+
+// "2027-03-24" -> "24 mars 2027". Pour ce qui est assez loin pour avoir besoin d'une année.
+export function ecrireDateAvecAnnee(dateTexte: string): string {
+  const [annee, mois, jour] = dateTexte.split('-').map(Number);
+  return `${jour === 1 ? '1er' : jour} ${MOIS[mois - 1]} ${annee}`;
+}

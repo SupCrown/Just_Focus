@@ -15,6 +15,8 @@ import { ajouterJours, ecrireDate } from '../../domain/dates';
 import { moyenneSur7Jours, Point, tendanceDeLaSemaine } from '../../domain/suivi';
 import { compter, ecrireKg, ecrireQuantite } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
+import { CarteCapsule } from '../composants/CarteCapsule';
+import { CarteMuscles } from '../composants/CarteMuscles';
 import { Courbe } from '../composants/Courbe';
 import { Ecran } from '../composants/Ecran';
 import { LigneBouton } from '../composants/LigneBouton';
@@ -53,6 +55,8 @@ export function HistoriqueEcran() {
 
   return (
     <Ecran titre="Historique" surTitre="Tes progrès">
+      <CarteMuscles date={date} />
+
       <Carte titre="Poids" icone="scale-bathroom">
         <ResumePoids poids={poids} date={date} />
         <Courbe titre="Pesées (3 mois)" points={poids} unite="kg" ecartMini={2} />
@@ -84,6 +88,8 @@ export function HistoriqueEcran() {
           />
         ))}
       </Carte>
+
+      <CarteCapsule date={date} />
 
       <Carte titre="Dernières séances" icone="history">
         {seances.length === 0 && <Text style={textes.discret}>Aucune pour l'instant.</Text>}

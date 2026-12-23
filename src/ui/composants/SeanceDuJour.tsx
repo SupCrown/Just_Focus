@@ -24,7 +24,7 @@ const TEMPS = [
 
 const FORMES = [
   { valeur: 'bien', nom: 'Ça va' },
-  { valeur: 'mort', nom: 'Je suis mort' },
+  { valeur: 'a plat', nom: 'Je suis à plat' },
 ];
 
 type Props = {
@@ -54,7 +54,7 @@ export function SeanceDuJour({ date, jour, onCommencer }: Props) {
     prendreDesNouvelles();
   }, [db, date]);
 
-  const allegee = forme === 'mort';
+  const allegee = forme === 'a plat';
   const enForme = allegee ? alleger(jour) : jour;
   const seance = temps > 0 ? raccourcir(enForme, temps) : enForme;
   const adaptee = seance !== jour;
