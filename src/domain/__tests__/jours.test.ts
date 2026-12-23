@@ -1,6 +1,5 @@
 import { ecrireIlYA } from '../dates';
-import { JourResume, jourVide, remplissage } from '../jours';
-import { codeBarres, ecrireTicket } from '../ticket';
+import { JourResume, jourVide, peserExo, remplissage } from '../jours';
 import { juger, MOTIFS } from '../tribunal';
 
 const OBJECTIF = { kcal: 2000, proteines: 150 };
@@ -53,32 +52,9 @@ describe('remplissage', () => {
   });
 });
 
-describe('ticket', () => {
-  const texte = (jour: JourResume, exos: Parameters<typeof ecrireTicket>[1] = []) =>
-    JSON.stringify(ecrireTicket(jour, exos, OBJECTIF));
-
-  test('facture les exos au poids, ou aux reps sans charge', () => {
-    const exos = [
-      { nom: 'Squat', series: [{ kg: 100, reps: 10 }, { kg: 100, reps: 8 }] },
-      { nom: 'Pompes', series: [{ kg: 0, reps: 20 }] },
-      { nom: 'Mollets', series: [] },
-    ];
-    const ticket = texte(TOUT, exos);
-    expect(ticket).toContain('2x Squat');
-    expect(ticket).toContain('800');
-    expect(ticket).toContain('20 reps');
-    expect(ticket).not.toContain('Mollets');
-  });
-
-  test('dit quand le check-in manque', () => {
-    expect(texte(RIEN)).toContain('Oublié en caisse');
-    expect(texte(TOUT)).not.toContain('Oublié en caisse');
-    expect(texte(TOUT)).toContain('★★★★☆');
-  });
-
-  test('le code-barres change avec la date', () => {
-    expect(codeBarres('2026-12-23')).not.toEqual(codeBarres('2026-12-24'));
-  });
+test('un exo se compte en kilos, ou en reps quand il n’y a pas de charge', () => {
+  expect(peserExo([{ kg: 100, reps: 10 }, { kg: 100, reps: 8 }]).replace(/\s/g, ' ')).toBe('1 800 kg');
+  expect(peserExo([{ kg: 0, reps: 20 }])).toBe('20 reps');
 });
 
 describe('tribunal', () => {

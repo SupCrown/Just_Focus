@@ -24,8 +24,9 @@ import {
   joursEntre,
 } from '../../domain/dates';
 import { estUnJourDeRepos, JourPrevu } from '../../domain/formats';
+import { Bilan } from '../../domain/bouffe';
 import { checkInFait, JourResume } from '../../domain/jours';
-import { ecrireTicket, LigneTicket } from '../../domain/ticket';
+import { BilanDuJour } from '../composants/BilanDuJour';
 import { Carte } from '../composants/Carte';
 import { CarteCheckIn } from '../composants/CarteCheckIn';
 import { CarteJour } from '../composants/CarteJour';
@@ -34,7 +35,6 @@ import { CartePoids } from '../composants/CartePoids';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
-import { Ticket } from '../composants/Ticket';
 import { Tribunal } from '../composants/Tribunal';
 import type { ListeOnglets } from '../Navigation';
 import { textes } from '../theme';
@@ -62,9 +62,9 @@ type JourProps = { date: string; onChanger: (date: string) => void; onFini: () =
 
 type Contenu = {
   resume: JourResume;
-  ticket: LigneTicket[];
+  objectif: Bilan;
   prevu: JourPrevu | null;
-  seance: Seance | null;
+  seances: Seance[];
   journee: Journee;
   // Une séance commencée et pas terminée, ce jour-là ou un autre
   enCours: Seance | null;
@@ -85,13 +85,9 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
 
     setContenu({
       resume,
-      ticket: ecrireTicket(
-        resume,
-        seances.flatMap((s) => s.exercices),
-        objectif
-      ),
+      objectif,
       prevu: plan?.days.find((j) => j.weekday === jourDeLaSemaine(date)) ?? null,
-      seance: seances[seances.length - 1] ?? null,
+      seances,
       journee: await lireJournee(db, date),
       enCours: await trouverSeanceEnCours(db),
     });
@@ -127,7 +123,8 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
     navigation.navigate('Seance');
   }
 
-  function blocSeance({ prevu, seance, enCours }: Contenu) {
+  function blocSeance({ prevu, seances, enCours }: Contenu) {
+    const derniere = seances[seances.length - 1];
     if (enCours) {
       // Une seule séance ouverte à la fois, donc celle-là passe avant le reste
       return (
@@ -145,13 +142,13 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
         </Carte>
       );
     }
-    if (seance) {
+    if (derniere) {
       return (
         <GrosBouton
           texte="Corriger la séance"
           icone="pencil"
           style="gris"
-          onPress={() => corrigerLaSeance(seance)}
+          onPress={() => corrigerLaSeance(derniere)}
         />
       );
     }
@@ -180,7 +177,7 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
     return (
       <>
         <CarteCheckIn date={date} enRetard={passe} onEnregistre={apresCheckIn} />
-        <Ticket date={date} lignes={tout.ticket} />
+        <BilanDuJour jour={tout.resume} seances={tout.seances} objectif={tout.objectif} />
         {blocSeance(tout)}
         {mot && <CarteMotDuSoir mot={mot} enAttente={coachEcrit} />}
         <GrosBouton

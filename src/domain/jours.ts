@@ -1,4 +1,6 @@
 import { Bilan } from './bouffe';
+import { Serie } from './progression';
+import { ecrireNombre } from './textes';
 
 // Une journée entière résumée en quelques chiffres.
 // Dit comme ça, on dirait que je n'ai rien fait de ma vie.
@@ -30,6 +32,13 @@ export function checkInFait(jour: JourResume): boolean {
 
 export function jourVide(jour: JourResume): boolean {
   return !jour.seance && jour.kcal === 0 && jour.gourdes === 0 && !checkInFait(jour);
+}
+
+// Ce qu'un exo a donné : "800 kg" en tout, ou "20 reps" quand il n'y a que mon corps à soulever
+export function peserExo(series: Serie[]): string {
+  const poids = series.reduce((total, s) => total + s.kg * s.reps, 0);
+  const reps = series.reduce((total, s) => total + s.reps, 0);
+  return poids > 0 ? `${ecrireNombre(poids)} kg` : `${reps} reps`;
 }
 
 // À quel point la journée est remplie, de 0 à 100. Ce n'est pas une note sur moi,
