@@ -12,12 +12,12 @@ export async function lireAliments(db: SQLiteDatabase): Promise<Aliment[]> {
   );
 }
 
-// id à null = nouvel aliment
+// id à null = nouvel aliment. Répond l'id de l'aliment enregistré.
 export async function enregistrerAliment(
   db: SQLiteDatabase,
   id: number | null,
   aliment: Omit<Aliment, 'id'>
-) {
+): Promise<number> {
   const valeurs = [
     aliment.nom,
     aliment.quantite,
@@ -29,20 +29,22 @@ export async function enregistrerAliment(
   ];
 
   if (id === null) {
-    await db.runAsync(
+    const { lastInsertRowId } = await db.runAsync(
       `INSERT INTO aliments (nom, quantite, unite, kcal, proteines, glucides, lipides)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       ...valeurs
     );
-  } else {
-    await db.runAsync(
-      `UPDATE aliments
-       SET nom = ?, quantite = ?, unite = ?, kcal = ?, proteines = ?, glucides = ?, lipides = ?
-       WHERE id = ?`,
-      ...valeurs,
-      id
-    );
+    return lastInsertRowId;
   }
+
+  await db.runAsync(
+    `UPDATE aliments
+     SET nom = ?, quantite = ?, unite = ?, kcal = ?, proteines = ?, glucides = ?, lipides = ?
+     WHERE id = ?`,
+    ...valeurs,
+    id
+  );
+  return id;
 }
 
 // On le cache au lieu de l'effacer : un favori s'en sert peut-être encore

@@ -2,26 +2,19 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { enregistrerAliment, lireAliments, supprimerAliment } from '../../data/aliments';
+import { lireAliments } from '../../data/aliments';
 import { Favori, lireFavoris, supprimerFavori } from '../../data/favoris';
-import { additionner, Aliment, chercher, quantiteDeBase, Unite } from '../../domain/bouffe';
-import { UNITES } from '../../domain/formats';
-import {
-  ecrireKcal,
-  ecrirePortion,
-  ecrireQuantite,
-  enSaisie,
-  lireNombre,
-} from '../../domain/textes';
+import { additionner, Aliment, chercher } from '../../domain/bouffe';
+import { ecrireKcal, ecrirePortion, ecrireQuantite } from '../../domain/textes';
 import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { ChampTexte } from '../composants/ChampTexte';
-import { Choix } from '../composants/Choix';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { LigneBouton } from '../composants/LigneBouton';
 import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
+import { FicheAliment } from './FicheAliment';
 
 // La liste des aliments et des favoris, pour corriger, ajouter et supprimer
 export function AlimentsEcran({ onFini }: { onFini: () => void }) {
@@ -108,86 +101,9 @@ export function decrireAliment(a: Aliment): string {
   return `${ecrireKcal(a.kcal)} · ${ecrireQuantite(a.proteines)} g de protéines pour ${ecrirePortion(a.quantite, a.unite)}`;
 }
 
-type FicheProps = {
-  aliment: Aliment | null;
-  onFini: () => void;
-  onAnnuler: () => void;
-};
-
-function FicheAliment({ aliment, onFini, onAnnuler }: FicheProps) {
-  const db = useSQLiteContext();
-  const [nom, setNom] = useState(aliment?.nom ?? '');
-  const [unite, setUnite] = useState<Unite>(aliment?.unite ?? 'g');
-  const [kcal, setKcal] = useState(enSaisie(aliment?.kcal ?? null));
-  const [proteines, setProteines] = useState(enSaisie(aliment?.proteines ?? null));
-  const [glucides, setGlucides] = useState(enSaisie(aliment?.glucides ?? null));
-  const [lipides, setLipides] = useState(enSaisie(aliment?.lipides ?? null));
-  const [erreur, setErreur] = useState('');
-
-  const quantite = aliment?.quantite ?? quantiteDeBase(unite);
-
-  async function enregistrer() {
-    const kcalLues = lireNombre(kcal);
-    const proteinesLues = lireNombre(proteines);
-
-    if (nom.trim() === '' || kcalLues === null || proteinesLues === null) {
-      setErreur('Il faut au moins un nom, les calories et les protéines.');
-      return;
-    }
-
-    await enregistrerAliment(db, aliment?.id ?? null, {
-      nom: nom.trim(),
-      quantite,
-      unite,
-      kcal: kcalLues,
-      proteines: proteinesLues,
-      glucides: lireNombre(glucides),
-      lipides: lireNombre(lipides),
-    });
-    onFini();
-  }
-
-  async function supprimer() {
-    if (aliment) await supprimerAliment(db, aliment.id);
-    onFini();
-  }
-
-  return (
-    <Ecran titre={aliment ? 'Corriger' : 'Nouvel aliment'}>
-      <ChampTexte nom="Nom" saisie={nom} onChange={setNom} />
-
-      {/* L'unité ne se change pas après coup : un favori avec 250 g de riz
-          deviendrait un favori avec 250 riz. */}
-      {!aliment && (
-        <Choix
-          options={UNITES.map((u) => ({ valeur: u, nom: `pour ${quantiteDeBase(u)} ${u}` }))}
-          choisi={unite}
-          onChoisir={setUnite}
-        />
-      )}
-
-      <Text style={[textes.etiquette, styles.valeursPour]}>
-        Valeurs pour {ecrirePortion(quantite, unite)}
-      </Text>
-      <ChampTexte nom="Calories (kcal)" saisie={kcal} onChange={setKcal} chiffres />
-      <ChampTexte nom="Protéines (g)" saisie={proteines} onChange={setProteines} chiffres />
-      <ChampTexte nom="Glucides (g, facultatif)" saisie={glucides} onChange={setGlucides} chiffres />
-      <ChampTexte nom="Lipides (g, facultatif)" saisie={lipides} onChange={setLipides} chiffres />
-
-      {erreur !== '' && <Text style={textes.alerte}>{erreur}</Text>}
-      <GrosBouton texte="Enregistrer" icone="check-bold" onPress={enregistrer} />
-      {aliment && <BoutonDanger texte="Supprimer cet aliment" onConfirmer={supprimer} />}
-      <GrosBouton texte="Annuler" style="texte" onPress={onAnnuler} />
-    </Ecran>
-  );
-}
-
 const styles = StyleSheet.create({
   info: {
     marginTop: 6,
-  },
-  valeursPour: {
-    marginTop: 20,
   },
   petitEspace: {
     height: 8,

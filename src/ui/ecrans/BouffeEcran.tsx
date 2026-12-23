@@ -7,7 +7,7 @@ import { lireAliments } from '../../data/aliments';
 import { Favori, lireFavoris } from '../../data/favoris';
 import { trouverPlan } from '../../data/plans';
 import { lireObjectif } from '../../data/reglages';
-import { lireRepas, Repas } from '../../data/repas';
+import { enregistrerRepas, lireRepas, Repas } from '../../data/repas';
 import {
   additionner,
   Aliment,
@@ -21,8 +21,10 @@ import {
 import { ajouterJours, ecrireDate } from '../../domain/dates';
 import { TYPES_DE_REPAS } from '../../domain/formats';
 import { ecrireKcal, ecrireNombre, ecrirePortion } from '../../domain/textes';
+import { AjoutRapide } from '../composants/AjoutRapide';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
+import { DeuxBoutons } from '../composants/DeuxBoutons';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Icone, NomIcone } from '../composants/Icone';
@@ -30,6 +32,7 @@ import { LigneBouton } from '../composants/LigneBouton';
 import { couleurs, tailles, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
 import { AlimentsEcran } from './AlimentsEcran';
+import { FicheAliment } from './FicheAliment';
 import { RepasEcran } from './RepasEcran';
 
 export function BouffeEcran() {
@@ -46,6 +49,8 @@ export function BouffeEcran() {
   const [objectif, setObjectif] = useState<Bilan | null>(null);
   const [repasOuvert, setRepasOuvert] = useState<Repas | null>(null);
   const [voirAliments, setVoirAliments] = useState(false);
+  const [creerAliment, setCreerAliment] = useState(false);
+  const [ajoutRapide, setAjoutRapide] = useState(false);
 
   const recharger = useCallback(async () => {
     const hier = ajouterJours(date, -1);
@@ -66,6 +71,7 @@ export function BouffeEcran() {
   const revenirALaListe = useCallback(() => {
     setRepasOuvert(null);
     setVoirAliments(false);
+    setCreerAliment(false);
     recharger();
   }, [recharger]);
 
@@ -75,6 +81,10 @@ export function BouffeEcran() {
 
   if (voirAliments) {
     return <AlimentsEcran onFini={revenirALaListe} />;
+  }
+
+  if (creerAliment) {
+    return <FicheAliment aliment={null} onFini={revenirALaListe} onAnnuler={revenirALaListe} />;
   }
 
   if (repasOuvert) {
@@ -91,6 +101,14 @@ export function BouffeEcran() {
 
   function nouveauRepas(ingredients: Ingredient[], type = repasProbable(new Date().getHours())) {
     setRepasOuvert({ id: null, date, type, ingredients });
+  }
+
+  // Un ajout rapide = un repas avec un seul truc dedans
+  async function ajouterVite(ingredient: Ingredient) {
+    const type = repasProbable(new Date().getHours());
+    await enregistrerRepas(db, { id: null, date, type, ingredients: [ingredient] });
+    setAjoutRapide(false);
+    await recharger();
   }
 
   const total = additionner(repas.flatMap((r) => r.ingredients));
@@ -114,7 +132,29 @@ export function BouffeEcran() {
           petite
         />
         <GrosBouton texte="Ajouter un repas" icone="plus" onPress={() => nouveauRepas([])} />
+        <DeuxBoutons
+          gauche={
+            <GrosBouton
+              texte="Ajout rapide"
+              icone="lightning-bolt"
+              style="gris"
+              onPress={() => setAjoutRapide(true)}
+            />
+          }
+          droite={
+            <GrosBouton
+              texte="Nouvel aliment"
+              icone="food-apple"
+              style="gris"
+              onPress={() => setCreerAliment(true)}
+            />
+          }
+        />
       </Carte>
+
+      {ajoutRapide && (
+        <AjoutRapide onAjouter={ajouterVite} onAnnuler={() => setAjoutRapide(false)} />
+      )}
 
       {idees.length > 0 && (
         <Carte titre={`Il manque ${ecrireNombre(manque)} g de protéines`} icone="arm-flex">
@@ -158,7 +198,7 @@ export function BouffeEcran() {
       )}
 
       <GrosBouton
-        texte="Mes aliments"
+        texte="Mes aliments et favoris"
         icone="food-apple"
         style="gris"
         onPress={() => setVoirAliments(true)}

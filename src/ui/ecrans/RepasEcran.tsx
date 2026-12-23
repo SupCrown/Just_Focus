@@ -1,5 +1,5 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { lireAliments } from '../../data/aliments';
@@ -17,18 +17,21 @@ import {
 } from '../../domain/bouffe';
 import { TYPES_DE_REPAS } from '../../domain/formats';
 import { ecrireKcal, ecrirePortion } from '../../domain/textes';
+import { AjoutRapide } from '../composants/AjoutRapide';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { ChampTexte } from '../composants/ChampTexte';
 import { Choix } from '../composants/Choix';
 import { ChoixQuantite } from '../composants/ChoixQuantite';
+import { DeuxBoutons } from '../composants/DeuxBoutons';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { LigneBouton } from '../composants/LigneBouton';
 import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 import { decrireAliment } from './AlimentsEcran';
+import { FicheAliment } from './FicheAliment';
 
 // Au-delà, on ne cherche plus, on fait défiler en ayant faim
 const MAX_RESULTATS = 6;
@@ -51,10 +54,17 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
   const [enMain, setEnMain] = useState<{ ingredient: Ingredient; place: number | null } | null>(
     null
   );
+  // Ce qu'on est en train de créer au milieu du repas, si on crée quelque chose
+  const [creation, setCreation] = useState<'aliment' | 'rapide' | null>(null);
   const [nomFavori, setNomFavori] = useState<string | null>(null);
   const [favoriRange, setFavoriRange] = useState(false);
 
-  useBoutonRetour(onFini);
+  const revenir = useCallback(() => {
+    if (creation) setCreation(null);
+    else onFini();
+  }, [creation, onFini]);
+
+  useBoutonRetour(revenir);
 
   useEffect(() => {
     lireAliments(db).then(setAliments);
@@ -65,6 +75,18 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
   const reste = objectif.kcal - dejaMange.kcal - ceRepas.kcal;
   // Dès qu'il y a un truc dans l'assiette, on cache les suggestions pour voir le repas
   const montrerListe = recherche !== '' || assiette.length === 0;
+
+  // Prend un aliment "en main" pour régler sa quantité
+  function prendre(aliment: Aliment) {
+    setEnMain({ ingredient: servir(aliment, quantiteDeBase(aliment.unite)), place: null });
+  }
+
+  function poserUnAjoutRapide(ingredient: Ingredient) {
+    setAssiette([...assiette, ingredient]);
+    setCreation(null);
+    setRecherche('');
+    setFavoriRange(false);
+  }
 
   function poser(ingredient: Ingredient) {
     if (!enMain) return;
@@ -102,6 +124,22 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
     setFavoriRange(true);
   }
 
+  if (creation === 'aliment') {
+    return (
+      <FicheAliment
+        aliment={null}
+        nomDeDepart={recherche}
+        onFini={(aliment) => {
+          setCreation(null);
+          if (!aliment) return;
+          setAliments([aliment, ...aliments]);
+          prendre(aliment);
+        }}
+        onAnnuler={() => setCreation(null)}
+      />
+    );
+  }
+
   return (
     <Ecran titre={depart.id === null ? 'Nouveau repas' : 'Modifier le repas'}>
       <Choix
@@ -110,7 +148,12 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
         onChoisir={setType}
       />
 
-      {enMain ? (
+      {creation === 'rapide' ? (
+        <>
+          <View style={styles.espace} />
+          <AjoutRapide onAjouter={poserUnAjoutRapide} onAnnuler={() => setCreation(null)} />
+        </>
+      ) : enMain ? (
         <>
           <View style={styles.espace} />
           <ChoixQuantite
@@ -128,17 +171,31 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
               key={aliment.id}
               nom={aliment.nom}
               sousNom={decrireAliment(aliment)}
-              onPress={() =>
-                setEnMain({
-                  ingredient: servir(aliment, quantiteDeBase(aliment.unite)),
-                  place: null,
-                })
-              }
+              onPress={() => prendre(aliment)}
             />
           ))}
           <Text style={[textes.discret, styles.info]}>
             {montrerListe ? expliquerRecherche(trouves.length) : ''}
           </Text>
+          <DeuxBoutons
+            gauche={
+              <GrosBouton
+                texte="Nouvel aliment"
+                icone="plus"
+                style="gris"
+                onPress={() => setCreation('aliment')}
+              />
+            }
+            droite={
+              <GrosBouton
+                texte="Ajout rapide"
+                icone="lightning-bolt"
+                style="gris"
+                onPress={() => setCreation('rapide')}
+              />
+            }
+          />
+          <View style={styles.espace} />
         </>
       )}
 
@@ -204,7 +261,7 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
 }
 
 function expliquerRecherche(combien: number): string {
-  if (combien === 0) return 'Rien trouvé. Tu peux le créer dans "Mes aliments".';
+  if (combien === 0) return 'Pas dans la liste. Crée-le, ou mets juste les calories.';
   if (combien > MAX_RESULTATS) return `+ ${combien - MAX_RESULTATS} autres : tape un nom.`;
   return '';
 }

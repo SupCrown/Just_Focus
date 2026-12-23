@@ -16,9 +16,10 @@ export type Aliment = {
   lipides: number | null;
 };
 
-// Un aliment une fois dans l'assiette
+// Un aliment une fois dans l'assiette.
+// aliment_id à null = ajout rapide, il n'existe pas dans la liste des aliments
 export type Ingredient = {
-  aliment_id: number;
+  aliment_id: number | null;
   nom: string;
   quantite: number;
   unite: Unite;

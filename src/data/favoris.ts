@@ -1,6 +1,7 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import { Aliment, Ingredient, servir } from '../domain/bouffe';
+import { enregistrerAliment } from './aliments';
 
 export type Favori = { id: number; nom: string; ingredients: Ingredient[] };
 
@@ -38,10 +39,24 @@ export async function enregistrerFavori(
   await db.withTransactionAsync(async () => {
     const { lastInsertRowId } = await db.runAsync('INSERT INTO favoris (nom) VALUES (?)', nom);
     for (const ing of ingredients) {
+      // Un ajout rapide n'est pas dans la liste : il y entre par la petite porte
+      const { nom: plat, quantite, unite, kcal, proteines } = ing;
+      const alimentId =
+        ing.aliment_id ??
+        (await enregistrerAliment(db, null, {
+          nom: plat,
+          quantite,
+          unite,
+          kcal,
+          proteines,
+          glucides: null,
+          lipides: null,
+        }));
+
       await db.runAsync(
         'INSERT INTO favoris_ingredients (favori_id, aliment_id, quantite) VALUES (?, ?, ?)',
         lastInsertRowId,
-        ing.aliment_id,
+        alimentId,
         ing.quantite
       );
     }
