@@ -1,3 +1,4 @@
+import { trouverExo } from './catalogue';
 import { Serie } from './progression';
 
 const BARRE_VIDE = 20;
@@ -10,6 +11,9 @@ const PALIERS = [
 ];
 
 export function meriteUnEchauffement(nomExo: string): boolean {
+  const exo = trouverExo(nomExo);
+  if (exo) return exo.type === 'gros' && exo.materiel === 'barre';
+
   return GROS_EXOS.some((gros) => nomExo.toLowerCase().includes(gros));
 }
 

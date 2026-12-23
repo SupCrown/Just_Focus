@@ -191,6 +191,42 @@ export async function repousserExercice(db: SQLiteDatabase, seanceId: number, ex
   );
 }
 
+// Change un exercice pour un autre. Si des séries sont déjà faites, elles restent
+// sur l'ancien et le nouveau récupère seulement ce qui manque. Pas de séries perdues.
+export async function remplacerExercice(
+  db: SQLiteDatabase,
+  seanceId: number,
+  exo: ExerciceDeSeance,
+  nouveauNom: string,
+  kg: number | null
+) {
+  const faites = exo.series.length;
+
+  if (faites === 0) {
+    await db.runAsync(
+      "UPDATE exercices SET nom = ?, kg_vises = ?, consigne = '' WHERE id = ?",
+      nouveauNom,
+      kg,
+      exo.id
+    );
+    return;
+  }
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE exercices SET series_visees = ? WHERE id = ?', faites, exo.id);
+    await db.runAsync(
+      `INSERT INTO exercices
+        (seance_id, ordre, nom, series_visees, reps_visees, kg_vises, repos_s, reserve, echec_permis)
+       SELECT seance_id, ordre + 0.5, ?, ?, reps_visees, ?, repos_s, reserve, echec_permis
+       FROM exercices WHERE id = ?`,
+      nouveauNom,
+      exo.series_visees - faites,
+      kg,
+      exo.id
+    );
+  });
+}
+
 // ---------- Finir ----------
 
 export async function terminerSeance(db: SQLiteDatabase, seanceId: number, fin: FinDeSeance) {

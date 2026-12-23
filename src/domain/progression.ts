@@ -1,9 +1,13 @@
+import { Muscle, trouverExo } from './catalogue';
 import { ajouterJours } from './dates';
 import { ExercicePrevu } from './formats';
 
 export type Serie = { kg: number; reps: number };
 
 // Ceux-là montent de 5 kg, tous les autres de 2,5 kg
+const MUSCLES_DU_BAS: Muscle[] = ['quadriceps', 'ischios', 'fessiers', 'mollets'];
+
+// Pour les exos qui ne sont pas dans le catalogue, on devine d'après le nom
 const EXOS_QUI_FONT_DETESTER_LES_ESCALIERS = [
   'squat',
   'presse',
@@ -21,7 +25,10 @@ export function hautDeFourchette(reps: string): number {
   return Number(reps.split('-').pop());
 }
 
-function augmentation(nomExo: string): number {
+export function augmentation(nomExo: string): number {
+  const exo = trouverExo(nomExo);
+  if (exo) return MUSCLES_DU_BAS.includes(exo.muscle) ? 5 : 2.5;
+
   const nom = nomExo.toLowerCase();
   return EXOS_QUI_FONT_DETESTER_LES_ESCALIERS.some((mot) => nom.includes(mot)) ? 5 : 2.5;
 }

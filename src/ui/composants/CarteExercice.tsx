@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciceDeSeance, SerieFaite } from '../../data/seances';
+import { ExoDuCatalogue, trouverExo } from '../../domain/catalogue';
 import { seFaitALaBarre } from '../../domain/disques';
 import { calculerEchauffement, meriteUnEchauffement } from '../../domain/echauffement';
 import { hautDeFourchette, Serie } from '../../domain/progression';
 import { ecrireDuree, ecrireKg, ecrireQuantite } from '../../domain/textes';
 import { couleurs, polices, tailles, textes } from '../theme';
+import { ActionsExo } from './ActionsExo';
+import { FicheExo } from './FicheExo';
 import { GrosBouton } from './GrosBouton';
 import { Icone, NomIcone } from './Icone';
+import { RemplacerExo } from './RemplacerExo';
 import { SerieAFaire } from './SerieAFaire';
 
 type Props = {
@@ -18,12 +22,15 @@ type Props = {
   ouvert: boolean;
   onOuvrir: () => void;
   onValider: (serie: Serie & { numero: number }) => void;
+  onRemplacer: (nouveau: ExoDuCatalogue, pourToujours: boolean) => void;
   // Absent quand c'est le dernier exo : il n'y a plus rien d'autre à faire en attendant
   onExercicePris?: () => void;
 };
 
 export function CarteExercice(props: Props) {
-  const { exo, derniereFois, ouvert, onOuvrir, onValider, onExercicePris } = props;
+  const { exo, derniereFois, ouvert, onOuvrir, onValider, onRemplacer, onExercicePris } = props;
+  // Le petit panneau ouvert sous le titre. Fermé par défaut : à la salle, je veux juste les chiffres.
+  const [panneau, setPanneau] = useState<'voir' | 'remplacer' | null>(null);
   // Le numéro de la série qu'on corrige, si on en corrige une
   const [aCorriger, setACorriger] = useState<number | null>(null);
 
@@ -56,6 +63,11 @@ export function CarteExercice(props: Props) {
   const derniereCharge = faites > 0 ? exo.series[faites - 1].kg : exo.kg_vises;
   const serieACorriger = exo.series.find((s) => s.numero === aCorriger);
   const aLaBarre = seFaitALaBarre(exo.nom);
+  const fiche = trouverExo(exo.nom);
+
+  function basculer(lequel: 'voir' | 'remplacer') {
+    setPanneau(panneau === lequel ? null : lequel);
+  }
 
   function corriger(kg: number, reps: number) {
     if (aCorriger !== null) onValider({ numero: aCorriger, kg, reps });
@@ -75,6 +87,39 @@ export function CarteExercice(props: Props) {
         <Objectif nom="Kg" valeur={exo.kg_vises === null ? '?' : ecrireQuantite(exo.kg_vises)} />
         {exo.repos_s > 0 && <Objectif nom="Repos" valeur={ecrireDuree(exo.repos_s)} />}
       </View>
+
+      <ActionsExo
+        actions={[
+          ...(fiche
+            ? [
+                {
+                  nom: 'Voir',
+                  icone: 'human-handsup' as const,
+                  active: panneau === 'voir',
+                  onPress: () => basculer('voir'),
+                },
+              ]
+            : []),
+          {
+            nom: 'Remplacer',
+            icone: 'swap-horizontal',
+            active: panneau === 'remplacer',
+            onPress: () => basculer('remplacer'),
+          },
+        ]}
+      />
+      {panneau === 'voir' && fiche && <FicheExo exo={fiche} />}
+      {panneau === 'remplacer' && (
+        <RemplacerExo
+          nom={exo.nom}
+          onRemplacer={(nouveau, pourToujours) => {
+            setPanneau(null);
+            onRemplacer(nouveau, pourToujours);
+          }}
+          onAnnuler={() => setPanneau(null)}
+        />
+      )}
+      <View style={styles.espace} />
 
       {derniereFois.length > 0 && (
         <Info icone="history" texte={`Dernière fois : ${resumerSeries(derniereFois)}`} />
@@ -271,6 +316,9 @@ const styles = StyleSheet.create({
     fontFamily: polices.titre,
     fontSize: 28,
     lineHeight: 32,
+  },
+  espace: {
+    height: 10,
   },
   info: {
     flexDirection: 'row',

@@ -21,8 +21,10 @@ import {
 import { CoachPlan, JourPrevu } from '../../domain/formats';
 import { CarteJour } from '../composants/CarteJour';
 import { Ecran } from '../composants/Ecran';
+import { GrosBouton } from '../composants/GrosBouton';
 import { useDateDuJour } from '../useDateDuJour';
 import { BilanEcran } from './BilanEcran';
+import { CatalogueEcran } from './CatalogueEcran';
 import { SeanceEnCours } from './SeanceEnCours';
 
 // Trois écrans en un : la séance si elle est commencée, le bilan juste après,
@@ -34,6 +36,7 @@ export function SeanceEcran() {
   const [seance, setSeance] = useState<Seance | null>(null);
   const [terminee, setTerminee] = useState<Seance | null>(null);
   const [faites, setFaites] = useState<string[]>([]);
+  const [voirCatalogue, setVoirCatalogue] = useState(false);
   // Le jour déplié dans la liste. Au début, aujourd'hui.
   const [jourOuvert, setJourOuvert] = useState<Jour | null>(jourDeLaSemaine(date));
 
@@ -50,6 +53,7 @@ export function SeanceEcran() {
   );
 
   const fermerBilan = useCallback(() => setTerminee(null), []);
+  const fermerCatalogue = useCallback(() => setVoirCatalogue(false), []);
 
   async function commencer(jour: JourPrevu) {
     await commencerSeance(db, date, jour);
@@ -78,6 +82,10 @@ export function SeanceEcran() {
     return <BilanEcran seance={terminee} onFini={fermerBilan} />;
   }
 
+  if (voirCatalogue) {
+    return <CatalogueEcran onFini={fermerCatalogue} />;
+  }
+
   const lundi = lundiDe(date);
 
   return (
@@ -93,6 +101,12 @@ export function SeanceEcran() {
           onCommencer={() => commencer(jour)}
         />
       ))}
+      <GrosBouton
+        texte="Catalogue d'exercices"
+        icone="book-open-variant"
+        style="gris"
+        onPress={() => setVoirCatalogue(true)}
+      />
     </Ecran>
   );
 }

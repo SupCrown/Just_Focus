@@ -27,6 +27,32 @@ export async function trouverPlan(db: SQLiteDatabase, date: string): Promise<Coa
   return enCours ? lirePlan(JSON.parse(enCours.contenu)) : null;
 }
 
+// Remplace un exercice dans le programme, pour toutes les semaines à venir.
+// Comme d'habitude c'est un nouveau plan : l'ancien reste en archive.
+export async function remplacerDansLePlan(
+  db: SQLiteDatabase,
+  date: string,
+  nomSeance: string,
+  ancien: string,
+  nouveau: string
+) {
+  const plan = await trouverPlan(db, date);
+  if (!plan) return;
+
+  for (const jour of plan.days) {
+    if (jour.session !== nomSeance) continue;
+    for (const exo of jour.exercises) {
+      if (exo.name !== ancien) continue;
+      exo.name = nouveau;
+      // La charge et la note étaient pour l'ancien exo
+      exo.kg = null;
+      exo.note = '';
+    }
+  }
+
+  await enregistrerPlan(db, plan);
+}
+
 // Le même plan, mais avec les charges à jour (progression + charges "à caler" déjà trouvées)
 export async function trouverPlanDuMoment(
   db: SQLiteDatabase,

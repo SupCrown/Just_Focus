@@ -5,20 +5,22 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import { oublierFinDuRepos, prevenirFinDuRepos } from '../../data/notifications';
-import { seriesDeLaDerniereFois } from '../../data/plans';
+import { remplacerDansLePlan, seriesDeLaDerniereFois } from '../../data/plans';
 import {
   enregistrerSerie,
   ExerciceDeSeance,
   FinDeSeance,
+  remplacerExercice,
   repousserExercice,
   Seance,
   supprimerSeance,
   terminerSeance,
   trouverDouleurPrecedente,
 } from '../../data/seances';
+import { ExoDuCatalogue } from '../../domain/catalogue';
 import { ecrireDate } from '../../domain/dates';
 import { Finition } from '../../domain/formats';
-import { Serie } from '../../domain/progression';
+import { chargeHabituelle, Serie } from '../../domain/progression';
 import { ecrireKg, resumerFinition } from '../../domain/textes';
 import { BarreBlocs } from '../composants/BarreBlocs';
 import { BoutonDanger } from '../composants/BoutonDanger';
@@ -68,6 +70,24 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
     chercherLesDernieresFois();
     // Une seule fois par séance : le passé ne change pas pendant que je transpire
   }, [db, seance.id]);
+
+  // Change un exo, avec la dernière charge utilisée sur le nouveau si je l'ai déjà fait
+  async function remplacer(
+    exo: ExerciceDeSeance,
+    nouveau: ExoDuCatalogue,
+    pourToujours: boolean
+  ) {
+    const passe = await seriesDeLaDerniereFois(db, nouveau.nom);
+    const kg = passe.length > 0 ? chargeHabituelle(passe) : null;
+
+    await remplacerExercice(db, seance.id, exo, nouveau.nom, kg);
+    if (pourToujours) {
+      await remplacerDansLePlan(db, seance.date, seance.nom, exo.nom, nouveau.nom);
+    }
+    setDernieresFois((avant) => ({ ...avant, [nouveau.nom]: passe }));
+    setExoChoisi(null);
+    await onChange();
+  }
 
   // L'exo ouvert : celui que j'ai touché, sinon le premier pas fini
   const pasFinis = seance.exercices.filter((exo) => exo.series.length < exo.series_visees);
@@ -206,6 +226,7 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
           ouvert={exo.id === exoOuvert}
           onOuvrir={() => setExoChoisi(exo.id)}
           onValider={(serie) => validerSerie(exo, serie)}
+          onRemplacer={(nouveau, pourToujours) => remplacer(exo, nouveau, pourToujours)}
           onExercicePris={pasFinis.length > 1 ? () => exercicePris(exo) : undefined}
         />
       ))}

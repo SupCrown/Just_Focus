@@ -48,7 +48,8 @@
           "icon": "./assets/notification-icon.png",
           "color": "#C8E600"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {
