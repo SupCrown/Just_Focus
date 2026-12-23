@@ -16,6 +16,7 @@ export type ExerciceDeSeance = {
   reserve: string;
   echec_permis: number;
   consigne: string;
+  commentaire: string;
   series: SerieFaite[];
 };
 
@@ -180,6 +181,27 @@ export async function enregistrerSerie(
   return record;
 }
 
+// Le petit mot sur l'exo : "siège cran 4", "prise large", "plus jamais"
+export async function commenterExercice(db: SQLiteDatabase, exoId: number, commentaire: string) {
+  await db.runAsync('UPDATE exercices SET commentaire = ? WHERE id = ?', commentaire, exoId);
+}
+
+// Le dernier mot laissé sur cet exo dans une séance d'avant
+export async function trouverDernierCommentaire(
+  db: SQLiteDatabase,
+  nomExo: string,
+  seanceId: number
+): Promise<string> {
+  const ligne = await db.getFirstAsync<{ commentaire: string }>(
+    `SELECT commentaire FROM exercices
+     WHERE nom = ? AND seance_id != ? AND commentaire != ''
+     ORDER BY id DESC LIMIT 1`,
+    nomExo,
+    seanceId
+  );
+  return ligne?.commentaire ?? '';
+}
+
 // Machine occupée par quelqu'un qui regarde son téléphone : l'exo part à la fin de la liste
 export async function repousserExercice(db: SQLiteDatabase, seanceId: number, exoId: number) {
   await db.runAsync(
@@ -204,7 +226,7 @@ export async function remplacerExercice(
 
   if (faites === 0) {
     await db.runAsync(
-      "UPDATE exercices SET nom = ?, kg_vises = ?, consigne = '' WHERE id = ?",
+      "UPDATE exercices SET nom = ?, kg_vises = ?, consigne = '', commentaire = '' WHERE id = ?",
       nouveauNom,
       kg,
       exo.id

@@ -20,7 +20,8 @@ const objectifs = z.object({
   proteinG: z.number().positive(),
 });
 
-const reps = z.string().regex(/^\d+(-\d+)?$/, 'écris "12" ou "6-8"');
+// "12", "6-8", ou série par série : "6/6/9"
+const reps = z.string().regex(/^\d+(-\d+|(\/\d+)+)?$/, 'écris "12", "6-8" ou "6/6/9"');
 
 // ---------- Le plan (IA -> app) ----------
 
@@ -88,6 +89,7 @@ const exerciceFait = z.object({
   }),
   sets: z.array(serieFaite),
   skipped: z.boolean(),
+  comment: z.string().default(''),
 });
 
 const seanceFaite = z.object({

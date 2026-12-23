@@ -1,3 +1,4 @@
+import { repsParSerie } from './adaptatif';
 import { ExercicePrevu, Finition } from './formats';
 
 // Un espace qui ne se coupe pas en fin de ligne. Invisible, mais je sais qu'il est là.
@@ -8,9 +9,14 @@ export function ecrireKg(kg: number | null): string {
   return kg === null ? 'à caler' : `${String(kg).replace('.', ',')}${ESPACE_COLLANT}kg`;
 }
 
-// "3 × 6-8 · 100 kg"
+// "6/6/8 · 100 kg"
 export function resumerExercice(exo: ExercicePrevu): string {
-  return `${exo.sets} × ${exo.reps} · ${ecrireKg(exo.kg)}`;
+  return `${ecrireReps(exo.reps, exo.sets)} · ${ecrireKg(exo.kg)}`;
+}
+
+// "6-8" sur 3 séries -> "6/6/8"
+export function ecrireReps(reps: string, series: number): string {
+  return repsParSerie(reps, series).join('/');
 }
 
 // "3 × 30 s" pour le gainage, "15 min" pour le cardio

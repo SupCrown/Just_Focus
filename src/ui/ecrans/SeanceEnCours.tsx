@@ -5,8 +5,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import { oublierFinDuRepos, prevenirFinDuRepos } from '../../data/notifications';
-import { remplacerDansLePlan, seriesDeLaDerniereFois } from '../../data/plans';
+import { remplacerDansLePlan, trouverDerniereFois } from '../../data/plans';
 import {
+  commenterExercice,
   enregistrerSerie,
   ExerciceDeSeance,
   FinDeSeance,
@@ -15,12 +16,14 @@ import {
   Seance,
   supprimerSeance,
   terminerSeance,
+  trouverDernierCommentaire,
   trouverDouleurPrecedente,
 } from '../../data/seances';
+import { chargeSuivante, DerniereFois } from '../../domain/adaptatif';
 import { ExoDuCatalogue } from '../../domain/catalogue';
 import { ecrireDate } from '../../domain/dates';
 import { Finition } from '../../domain/formats';
-import { chargeHabituelle, Serie } from '../../domain/progression';
+import { Serie } from '../../domain/progression';
 import { ecrireKg, resumerFinition } from '../../domain/textes';
 import { BarreBlocs } from '../composants/BarreBlocs';
 import { BoutonDanger } from '../composants/BoutonDanger';
@@ -32,6 +35,8 @@ import { FormulaireFin } from '../composants/FormulaireFin';
 import { Icone } from '../composants/Icone';
 import { Minuteur } from '../composants/Minuteur';
 import { couleurs, polices, textes } from '../theme';
+
+type Passe = { derniere: DerniereFois | null; commentaire: string };
 
 type Props = {
   seance: Seance;
@@ -48,8 +53,8 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
   const db = useSQLiteContext();
   const [journee, setJournee] = useState<Journee>(JOURNEE_VIDE);
   const [douleurPrecedente, setDouleurPrecedente] = useState<string | null>(null);
-  // Pour chaque nom d'exercice, les séries de la dernière séance
-  const [dernieresFois, setDernieresFois] = useState<Record<string, Serie[]>>({});
+  // Pour chaque nom d'exercice, ce que j'ai fait et écrit la dernière fois
+  const [passe, setPasse] = useState<Record<string, Passe>>({});
   const [exoChoisi, setExoChoisi] = useState<number | null>(null);
   const [repos, setRepos] = useState<{ fin: number; duree: number } | null>(null);
   const [record, setRecord] = useState<string | null>(null);
@@ -59,32 +64,40 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
     trouverDouleurPrecedente(db, seance.id).then(setDouleurPrecedente);
   }, [db, seance.date, seance.id]);
 
+  async function chercherLePasse(nomExo: string): Promise<Passe> {
+    return {
+      derniere: await trouverDerniereFois(db, nomExo),
+      commentaire: await trouverDernierCommentaire(db, nomExo, seance.id),
+    };
+  }
+
   useEffect(() => {
     async function chercherLesDernieresFois() {
-      const trouvees: Record<string, Serie[]> = {};
+      const trouve: Record<string, Passe> = {};
       for (const exo of seance.exercices) {
-        trouvees[exo.nom] = await seriesDeLaDerniereFois(db, exo.nom);
+        trouve[exo.nom] = await chercherLePasse(exo.nom);
       }
-      setDernieresFois(trouvees);
+      setPasse(trouve);
     }
     chercherLesDernieresFois();
     // Une seule fois par séance : le passé ne change pas pendant que je transpire
   }, [db, seance.id]);
 
-  // Change un exo, avec la dernière charge utilisée sur le nouveau si je l'ai déjà fait
+  // Change un exo. Si j'ai déjà fait le nouveau, on repart de la bonne charge.
   async function remplacer(
     exo: ExerciceDeSeance,
     nouveau: ExoDuCatalogue,
     pourToujours: boolean
   ) {
-    const passe = await seriesDeLaDerniereFois(db, nouveau.nom);
-    const kg = passe.length > 0 ? chargeHabituelle(passe) : null;
+    const sonPasse = await chercherLePasse(nouveau.nom);
+    const objectif = { name: nouveau.nom, sets: exo.series_visees, reps: exo.reps_visees };
+    const kg = sonPasse.derniere ? chargeSuivante(objectif, sonPasse.derniere) : null;
 
     await remplacerExercice(db, seance.id, exo, nouveau.nom, kg);
     if (pourToujours) {
       await remplacerDansLePlan(db, seance.date, seance.nom, exo.nom, nouveau.nom);
     }
-    setDernieresFois((avant) => ({ ...avant, [nouveau.nom]: passe }));
+    setPasse((avant) => ({ ...avant, [nouveau.nom]: sonPasse }));
     setExoChoisi(null);
     await onChange();
   }
@@ -220,9 +233,12 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
 
       {seance.exercices.map((exo) => (
         <CarteExercice
-          key={exo.id}
+          // Le nom dans la clé : un exo remplacé repart avec une carte toute propre
+          key={`${exo.id}-${exo.nom}`}
           exo={exo}
-          derniereFois={dernieresFois[exo.nom] ?? []}
+          derniereFois={passe[exo.nom]?.derniere?.series ?? []}
+          dernierCommentaire={passe[exo.nom]?.commentaire ?? ''}
+          onCommenter={(mot) => commenterExercice(db, exo.id, mot)}
           ouvert={exo.id === exoOuvert}
           onOuvrir={() => setExoChoisi(exo.id)}
           onValider={(serie) => validerSerie(exo, serie)}

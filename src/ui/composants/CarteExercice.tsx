@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciceDeSeance, SerieFaite } from '../../data/seances';
+import { repsParSerie, serieSuivante } from '../../domain/adaptatif';
 import { ExoDuCatalogue, trouverExo } from '../../domain/catalogue';
 import { seFaitALaBarre } from '../../domain/disques';
 import { calculerEchauffement, meriteUnEchauffement } from '../../domain/echauffement';
-import { hautDeFourchette, Serie } from '../../domain/progression';
-import { ecrireDuree, ecrireKg, ecrireQuantite } from '../../domain/textes';
+import { Serie } from '../../domain/progression';
+import { ecrireDuree, ecrireKg, ecrireQuantite, ecrireReps } from '../../domain/textes';
 import { couleurs, polices, tailles, textes } from '../theme';
 import { ActionsExo } from './ActionsExo';
+import { ChampTexte } from './ChampTexte';
 import { FicheExo } from './FicheExo';
 import { GrosBouton } from './GrosBouton';
 import { Icone, NomIcone } from './Icone';
@@ -19,6 +21,8 @@ type Props = {
   exo: ExerciceDeSeance;
   // Les séries de la dernière séance, pour savoir quoi battre
   derniereFois: Serie[];
+  dernierCommentaire: string;
+  onCommenter: (commentaire: string) => void;
   ouvert: boolean;
   onOuvrir: () => void;
   onValider: (serie: Serie & { numero: number }) => void;
@@ -27,10 +31,13 @@ type Props = {
   onExercicePris?: () => void;
 };
 
+type Panneau = 'voir' | 'remplacer' | 'note';
+
 export function CarteExercice(props: Props) {
   const { exo, derniereFois, ouvert, onOuvrir, onValider, onRemplacer, onExercicePris } = props;
+  const [commentaire, setCommentaire] = useState(exo.commentaire);
   // Le petit panneau ouvert sous le titre. Fermé par défaut : à la salle, je veux juste les chiffres.
-  const [panneau, setPanneau] = useState<'voir' | 'remplacer' | null>(null);
+  const [panneau, setPanneau] = useState<Panneau | null>(null);
   // Le numéro de la série qu'on corrige, si on en corrige une
   const [aCorriger, setACorriger] = useState<number | null>(null);
 
@@ -48,7 +55,7 @@ export function CarteExercice(props: Props) {
         <View style={styles.noms}>
           <Text style={[textes.courant, fini && styles.nomFini]}>{exo.nom}</Text>
           <Text style={textes.discret}>
-            {exo.series_visees} × {exo.reps_visees} · {ecrireKg(exo.kg_vises)}
+            {ecrireReps(exo.reps_visees, exo.series_visees)} · {ecrireKg(exo.kg_vises)}
           </Text>
         </View>
         {fini ? (
@@ -60,12 +67,13 @@ export function CarteExercice(props: Props) {
     );
   }
 
-  const derniereCharge = faites > 0 ? exo.series[faites - 1].kg : exo.kg_vises;
+  const cibles = repsParSerie(exo.reps_visees, exo.series_visees);
+  const suite = serieSuivante(exo.nom, cibles, exo.series, exo.kg_vises);
   const serieACorriger = exo.series.find((s) => s.numero === aCorriger);
   const aLaBarre = seFaitALaBarre(exo.nom);
   const fiche = trouverExo(exo.nom);
 
-  function basculer(lequel: 'voir' | 'remplacer') {
+  function basculer(lequel: Panneau) {
     setPanneau(panneau === lequel ? null : lequel);
   }
 
@@ -82,8 +90,7 @@ export function CarteExercice(props: Props) {
       </View>
 
       <View style={styles.objectifs}>
-        <Objectif nom="Séries" valeur={String(exo.series_visees)} />
-        <Objectif nom="Reps" valeur={exo.reps_visees} />
+        <Objectif nom="Reps par série" valeur={cibles.join(' · ')} />
         <Objectif nom="Kg" valeur={exo.kg_vises === null ? '?' : ecrireQuantite(exo.kg_vises)} />
         {exo.repos_s > 0 && <Objectif nom="Repos" valeur={ecrireDuree(exo.repos_s)} />}
       </View>
@@ -106,8 +113,25 @@ export function CarteExercice(props: Props) {
             active: panneau === 'remplacer',
             onPress: () => basculer('remplacer'),
           },
+          {
+            nom: 'Note',
+            icone: commentaire === '' ? 'comment-outline' : 'comment-text',
+            active: panneau === 'note',
+            onPress: () => basculer('note'),
+          },
         ]}
       />
+      {panneau === 'note' && (
+        <ChampTexte
+          nom="Un mot sur cet exo (réglage du siège, sensations...)"
+          saisie={commentaire}
+          onChange={(mot) => {
+            setCommentaire(mot);
+            props.onCommenter(mot);
+          }}
+          roman
+        />
+      )}
       {panneau === 'voir' && fiche && <FicheExo exo={fiche} />}
       {panneau === 'remplacer' && (
         <RemplacerExo
@@ -123,6 +147,9 @@ export function CarteExercice(props: Props) {
 
       {derniereFois.length > 0 && (
         <Info icone="history" texte={`Dernière fois : ${resumerSeries(derniereFois)}`} />
+      )}
+      {props.dernierCommentaire !== '' && (
+        <Info icone="comment-text" texte={`Tu avais noté : ${props.dernierCommentaire}`} />
       )}
       <Info
         icone="target"
@@ -154,8 +181,13 @@ export function CarteExercice(props: Props) {
             // J'ai mis longtemps à comprendre ça. Beaucoup trop longtemps.
             key={faites}
             numero={faites + 1}
-            kgDepart={derniereCharge}
-            repsDepart={hautDeFourchette(exo.reps_visees)}
+            kgDepart={suite.kg}
+            repsDepart={suite.reps}
+            conseil={
+              suite.kg === null
+                ? `Mets une charge que tu penses tenir ${suite.reps} fois. J'ajuste après.`
+                : suite.raison
+            }
             aLaBarre={aLaBarre}
             onValider={(kg, reps) => onValider({ numero: faites + 1, kg, reps })}
           />

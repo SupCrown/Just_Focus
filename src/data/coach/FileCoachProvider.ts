@@ -59,6 +59,7 @@ export class FileCoachProvider implements CoachProvider {
           target: { sets: exo.series_visees, reps: exo.reps_visees, kg: exo.kg_vises },
           sets: exo.series.map(({ kg, reps }) => ({ kg, reps })),
           skipped: exo.series.length === 0,
+          comment: exo.commentaire,
         })),
         feeling: s.ressenti,
         pain: { has: s.douleur === 1, zone: s.douleur_zone, note: s.douleur_note },

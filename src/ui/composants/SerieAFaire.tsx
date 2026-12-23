@@ -13,11 +13,14 @@ type Props = {
   repsDepart: number;
   // Affiche les disques à mettre de chaque côté
   aLaBarre: boolean;
+  // Pourquoi l'app propose cette charge
+  conseil?: string;
   onValider: (kg: number, reps: number) => void;
 };
 
 // La série en cours : charge, reps, et le bouton pour valider
-export function SerieAFaire({ numero, kgDepart, repsDepart, aLaBarre, onValider }: Props) {
+export function SerieAFaire(props: Props) {
+  const { numero, kgDepart, repsDepart, aLaBarre, conseil = '', onValider } = props;
   const [kg, setKg] = useState(enSaisie(kgDepart));
   const [reps, setReps] = useState(String(repsDepart));
   const [rate, setRate] = useState(false);
@@ -39,6 +42,7 @@ export function SerieAFaire({ numero, kgDepart, repsDepart, aLaBarre, onValider 
 
   return (
     <View style={styles.bloc}>
+      {conseil !== '' && <Text style={[textes.alerte, styles.conseil]}>{conseil}</Text>}
       <View style={styles.champs}>
         <View style={styles.moitie}>
           <ChampNombre nom="Charge (kg)" saisie={kg} onChange={setKg} pas={2.5} />
@@ -72,6 +76,10 @@ function expliquerDisques(kg: number): string {
 const styles = StyleSheet.create({
   bloc: {
     marginTop: 14,
+  },
+  conseil: {
+    marginTop: 0,
+    marginBottom: 10,
   },
   champs: {
     flexDirection: 'row',

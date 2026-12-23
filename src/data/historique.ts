@@ -20,15 +20,15 @@ export async function lireExercicesConnus(db: SQLiteDatabase): Promise<ExerciceC
   );
 }
 
-export type PassageExercice = { id: number; date: string; series: Serie[] };
+export type PassageExercice = { id: number; date: string; commentaire: string; series: Serie[] };
 
 // Toutes les fois où j'ai fait un exercice, de la plus ancienne à la plus récente
 export async function lireHistoriqueExercice(
   db: SQLiteDatabase,
   nom: string
 ): Promise<PassageExercice[]> {
-  const lignes = await db.getAllAsync<{ id: number; date: string }>(
-    `SELECT exercices.id AS id, seances.date AS date
+  const lignes = await db.getAllAsync<Omit<PassageExercice, 'series'>>(
+    `SELECT exercices.id AS id, seances.date AS date, exercices.commentaire AS commentaire
      FROM exercices
      JOIN seances ON seances.id = exercices.seance_id
      WHERE exercices.nom = ? AND seances.finie = 1 AND exercices.saute = 0

@@ -52,6 +52,7 @@ export function ExerciceEcran({ nom, onFini }: Props) {
               <Text style={styles.series}>
                 {p.series.map((s) => `${ecrireKg(s.kg)} × ${s.reps}`).join('  ·  ')}
               </Text>
+              {p.commentaire !== '' && <Text style={textes.discret}>« {p.commentaire} »</Text>}
             </View>
           ))}
       </Carte>

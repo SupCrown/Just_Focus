@@ -46,9 +46,14 @@ describe('fichiers cassés', () => {
     expect(() => lirePlan(plan)).toThrow('deux fois');
   });
 
+  test('des reps série par série, c’est permis', () => {
+    const plan = planAbime((p) => (p.days[0].exercises[0].reps = '6/6/9'));
+    expect(() => lirePlan(plan)).not.toThrow();
+  });
+
   test('des reps incompréhensibles', () => {
     const plan = planAbime((p) => (p.days[0].exercises[0].reps = 'beaucoup'));
-    expect(() => lirePlan(plan)).toThrow('écris "12" ou "6-8"');
+    expect(() => lirePlan(plan)).toThrow('écris "12", "6-8" ou "6/6/9"');
   });
 
   test('un export à la place d’un plan, ou rien du tout', () => {

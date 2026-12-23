@@ -1,9 +1,10 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
+import { chargeDuJour, DerniereFois } from '../domain/adaptatif';
 import { aujourdhui } from '../domain/dates';
 import { CoachPlan } from '../domain/formats';
 import { lirePlan } from '../domain/lirePlan';
-import { chargeVisee, Serie } from '../domain/progression';
+import { Serie } from '../domain/progression';
 
 // On ajoute toujours une nouvelle ligne, donc l'ancien plan reste en archive.
 export async function enregistrerPlan(db: SQLiteDatabase, plan: CoachPlan) {
@@ -53,7 +54,7 @@ export async function remplacerDansLePlan(
   await enregistrerPlan(db, plan);
 }
 
-// Le même plan, mais avec les charges à jour (progression + charges "à caler" déjà trouvées)
+// Le même plan, mais avec les charges à jour d'après ce que j'ai fait la dernière fois
 export async function trouverPlanDuMoment(
   db: SQLiteDatabase,
   date: string
@@ -63,43 +64,35 @@ export async function trouverPlanDuMoment(
 
   for (const jour of plan.days) {
     for (const exo of jour.exercises) {
-      const memeSeance = await seriesDeLaDerniereFois(db, exo.name, plan.weekStart, jour.session);
-      const nImporteOu = await seriesDeLaDerniereFois(db, exo.name);
-      exo.kg = chargeVisee(exo, plan.weekStart, date, memeSeance, nImporteOu);
+      exo.kg = chargeDuJour(exo, plan.weekStart, await trouverDerniereFois(db, exo.name));
     }
   }
 
   return plan;
 }
 
-// Les séries de la dernière fois que j'ai fait cet exercice (séances terminées seulement).
-// On peut demander "depuis telle date" et "dans telle séance".
-export async function seriesDeLaDerniereFois(
+// Ce que j'ai fait la dernière fois sur cet exercice (séances terminées seulement)
+export async function trouverDerniereFois(
   db: SQLiteDatabase,
-  nomExo: string,
-  depuis = '',
-  nomSeance: string | null = null
-): Promise<Serie[]> {
-  const derniere = await db.getFirstAsync<{ id: number }>(
-    `SELECT exercices.id FROM exercices
+  nomExo: string
+): Promise<DerniereFois | null> {
+  const derniere = await db.getFirstAsync<Omit<DerniereFois, 'series'> & { id: number }>(
+    `SELECT exercices.id AS id, seances.date AS date,
+            exercices.reps_visees AS reps, exercices.series_visees AS sets
+     FROM exercices
      JOIN seances ON seances.id = exercices.seance_id
      WHERE exercices.nom = ?
        AND seances.finie = 1
-       AND seances.date >= ?
-       AND (? IS NULL OR seances.nom = ?)
        AND EXISTS (SELECT 1 FROM series WHERE series.exercice_id = exercices.id)
      ORDER BY seances.date DESC, exercices.id DESC
      LIMIT 1`,
-    nomExo,
-    depuis,
-    nomSeance,
-    nomSeance
+    nomExo
   );
+  if (!derniere) return null;
 
-  if (!derniere) return [];
-
-  return db.getAllAsync<Serie>(
+  const series = await db.getAllAsync<Serie>(
     'SELECT kg, reps FROM series WHERE exercice_id = ? ORDER BY numero',
     derniere.id
   );
+  return { ...derniere, series };
 }
