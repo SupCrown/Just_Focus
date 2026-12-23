@@ -29,13 +29,8 @@ import { verifierBadges } from '../../data/succes';
 import { BadgeGagne } from '../../domain/badges';
 import { Bilan } from '../../domain/bouffe';
 import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
-import { CoachPlan, estUnJourDeRepos } from '../../domain/formats';
-import {
-  compterSeries,
-  estimerMinutes,
-  faireLeBilan,
-  semainesDAffilee,
-} from '../../domain/seance';
+import { CoachPlan, estUnJourDeRepos, JourPrevu } from '../../domain/formats';
+import { faireLeBilan, semainesDAffilee } from '../../domain/seance';
 import { compter } from '../../domain/textes';
 import { AfficheSeance } from '../composants/AfficheSeance';
 import { BandeauSemaine } from '../composants/BandeauSemaine';
@@ -50,6 +45,7 @@ import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Icone } from '../composants/Icone';
 import { NouveauxBadges } from '../composants/NouveauxBadges';
+import { SeanceDuJour } from '../composants/SeanceDuJour';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
 import type { ListeOnglets } from '../Navigation';
 import { couleurs, textes } from '../theme';
@@ -147,8 +143,8 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
   const semaines = semainesDAffilee(faites, date);
 
-  async function allerSouffrir() {
-    if (jour) await commencerSeance(db, date, jour);
+  async function allerSouffrir(seance: JourPrevu, allegee: boolean) {
+    await commencerSeance(db, date, seance, allegee);
     navigation.navigate('Seance');
   }
 
@@ -187,21 +183,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     }
 
     if (jour && !estUnJourDeRepos(jour)) {
-      const details = [
-        compter(jour.exercises.length, 'exo'),
-        compter(compterSeries(jour), 'série'),
-        `~${estimerMinutes(jour)} min`,
-      ];
-      return (
-        <AfficheSeance
-          etiquette="Séance du jour"
-          nom={jour.session}
-          details={details.join(' · ')}
-          bouton="Commencer la séance"
-          icone="play"
-          onPress={allerSouffrir}
-        />
-      );
+      return <SeanceDuJour date={date} jour={jour} onCommencer={allerSouffrir} />;
     }
 
     return (

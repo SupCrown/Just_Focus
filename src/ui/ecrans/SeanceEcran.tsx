@@ -8,6 +8,7 @@ import {
   lireDatesDesSeances,
   lireSeance,
   Seance,
+  trouverFantome,
   trouverSeanceEnCours,
 } from '../../data/seances';
 import { verifierBadges } from '../../data/succes';
@@ -38,6 +39,7 @@ export function SeanceEcran() {
   const [seance, setSeance] = useState<Seance | null>(null);
   const [terminee, setTerminee] = useState<Seance | null>(null);
   const [badges, setBadges] = useState<BadgeGagne[]>([]);
+  const [fantome, setFantome] = useState<Seance | null>(null);
   const [faites, setFaites] = useState<string[]>([]);
   const [voirCatalogue, setVoirCatalogue] = useState(false);
   // Le jour déplié dans la liste. Au début, aujourd'hui.
@@ -64,7 +66,9 @@ export function SeanceEcran() {
   }
 
   async function montrerLeBilan(seanceId: number) {
-    setTerminee(await lireSeance(db, seanceId));
+    const finie = await lireSeance(db, seanceId);
+    setTerminee(finie);
+    setFantome(finie && (await trouverFantome(db, finie)));
     setBadges(await verifierBadges(db));
     await recharger();
   }
@@ -83,7 +87,9 @@ export function SeanceEcran() {
   }
 
   if (terminee) {
-    return <BilanEcran seance={terminee} badges={badges} onFini={fermerBilan} />;
+    return (
+      <BilanEcran seance={terminee} badges={badges} fantome={fantome} onFini={fermerBilan} />
+    );
   }
 
   if (voirCatalogue) {

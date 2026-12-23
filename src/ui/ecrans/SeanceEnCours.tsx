@@ -18,6 +18,7 @@ import {
   terminerSeance,
   trouverDernierCommentaire,
   trouverDouleurPrecedente,
+  trouverFantome,
 } from '../../data/seances';
 import { chargeSuivante, DerniereFois } from '../../domain/adaptatif';
 import { ExoDuCatalogue } from '../../domain/catalogue';
@@ -30,6 +31,7 @@ import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { CarteExercice } from '../composants/CarteExercice';
 import { CaseACocher } from '../composants/CaseACocher';
+import { DuelFantome } from '../composants/DuelFantome';
 import { Ecran } from '../composants/Ecran';
 import { FormulaireFin } from '../composants/FormulaireFin';
 import { Icone } from '../composants/Icone';
@@ -58,6 +60,7 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
   const [exoChoisi, setExoChoisi] = useState<number | null>(null);
   const [repos, setRepos] = useState<{ fin: number; duree: number } | null>(null);
   const [record, setRecord] = useState<string | null>(null);
+  const [fantome, setFantome] = useState<Seance | null>(null);
 
   useEffect(() => {
     lireJournee(db, seance.date).then(setJournee);
@@ -80,6 +83,7 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
       setPasse(trouve);
     }
     chercherLesDernieresFois();
+    trouverFantome(db, seance).then(setFantome);
     // Une seule fois par séance : le passé ne change pas pendant que je transpire
   }, [db, seance.id]);
 
@@ -221,7 +225,11 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
   );
 
   return (
-    <Ecran titre={seance.nom} surTitre={ecrireDate(seance.date)} bas={bandeauDuBas}>
+    <Ecran
+      titre={seance.nom}
+      surTitre={ecrireDate(seance.date) + (seance.allegee ? ' · allégée' : '')}
+      bas={bandeauDuBas}
+    >
       {prevues > 0 && (
         <View style={styles.avancement}>
           <BarreBlocs rempli={faites / prevues} blocs={prevues} hauteur={12} />
@@ -230,6 +238,8 @@ export function SeanceEnCours({ seance, finitions, onChange, onTerminee }: Props
           </Text>
         </View>
       )}
+
+      {fantome && <DuelFantome seance={seance} fantome={fantome} />}
 
       {seance.exercices.map((exo) => (
         <CarteExercice

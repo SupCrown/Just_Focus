@@ -16,11 +16,18 @@ async function nombre(db: SQLiteDatabase, sql: string): Promise<number> {
   return ligne?.n ?? 0;
 }
 
-type SeanceVue = { id: number; date: string; nom: string; debut: number | null; tonnage: number };
+type SeanceVue = {
+  id: number;
+  date: string;
+  nom: string;
+  debut: number | null;
+  allegee: number;
+  tonnage: number;
+};
 
 export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
   const seances = await db.getAllAsync<SeanceVue>(
-    `SELECT seances.id, seances.date, seances.nom, seances.debut,
+    `SELECT seances.id, seances.date, seances.nom, seances.debut, seances.allegee,
             COALESCE(SUM(series.kg * series.reps), 0) AS tonnage
      FROM seances
      LEFT JOIN exercices ON exercices.seance_id = seances.id
@@ -113,7 +120,8 @@ async function compterSeancesDeJambes(db: SQLiteDatabase): Promise<number> {
 function compterFantomesBattus(seances: SeanceVue[]): number {
   const derniere = new Map<string, number>();
   let battus = 0;
-  for (const { nom, tonnage } of seances) {
+  for (const { nom, tonnage, allegee } of seances) {
+    if (allegee) continue;
     const avant = derniere.get(nom);
     if (avant !== undefined && tonnage > avant) battus++;
     derniere.set(nom, tonnage);

@@ -7,6 +7,7 @@ import { faireLeBilan } from '../../domain/seance';
 import { ecrireKg } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
 import { ChiffresDeSeance } from '../composants/ChiffresDeSeance';
+import { DuelFantome } from '../composants/DuelFantome';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { NouveauxBadges } from '../composants/NouveauxBadges';
@@ -16,11 +17,12 @@ import { useBoutonRetour } from '../useBoutonRetour';
 type Props = {
   seance: Seance;
   badges: BadgeGagne[];
+  fantome: Seance | null;
   onFini: () => void;
 };
 
 // L'écran d'après la séance. Le seul que je lis assis par terre.
-export function BilanEcran({ seance, badges, onFini }: Props) {
+export function BilanEcran({ seance, badges, fantome, onFini }: Props) {
   useBoutonRetour(onFini);
 
   const series = seance.exercices.flatMap((exo) => exo.series);
@@ -33,6 +35,8 @@ export function BilanEcran({ seance, badges, onFini }: Props) {
       <Carte titre="La séance" icone="weight-lifter">
         <ChiffresDeSeance bilan={faireLeBilan(series, seance.debut, seance.fin)} />
       </Carte>
+
+      {fantome && <DuelFantome seance={seance} fantome={fantome} fini />}
 
       {records.length > 0 && (
         <Carte titre="Records battus" icone="trophy">

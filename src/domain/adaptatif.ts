@@ -27,7 +27,7 @@ function pasDeCharge(nomExo: string): number {
   return trouverExo(nomExo)?.materiel === 'haltères' ? 2 : 2.5;
 }
 
-function arrondir(kg: number, nomExo: string): number {
+export function arrondir(kg: number, nomExo: string): number {
   const pas = pasDeCharge(nomExo);
   return Math.max(0, Math.round(kg / pas) * pas);
 }

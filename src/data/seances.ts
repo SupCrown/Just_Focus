@@ -33,6 +33,7 @@ export type Seance = FinDeSeance & {
   nom: string;
   debut: number | null;
   fin: number | null;
+  allegee: number;
   exercices: ExerciceDeSeance[];
 };
 
@@ -96,6 +97,21 @@ export async function lireSeancesFinies(
   return seances;
 }
 
+// La même séance, la fois d'avant. C'est elle, le fantôme.
+export async function trouverFantome(db: SQLiteDatabase, seance: Seance): Promise<Seance | null> {
+  // Un jour sans, on ne se bat contre personne
+  if (seance.allegee) return null;
+
+  const ligne = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM seances
+     WHERE finie = 1 AND allegee = 0 AND nom = ? AND id < ?
+     ORDER BY id DESC LIMIT 1`,
+    seance.nom,
+    seance.id
+  );
+  return ligne ? lireSeance(db, ligne.id) : null;
+}
+
 // La zone douloureuse de la séance d'avant, ou null si tout allait bien
 export async function trouverDouleurPrecedente(
   db: SQLiteDatabase,
@@ -108,18 +124,32 @@ export async function trouverDouleurPrecedente(
   return avant?.douleur ? avant.douleur_zone : null;
 }
 
+// Celle de la toute dernière séance, ou null
+export async function trouverDerniereDouleur(db: SQLiteDatabase): Promise<string | null> {
+  const derniere = await db.getFirstAsync<{ douleur: number; douleur_zone: string }>(
+    'SELECT douleur, douleur_zone FROM seances WHERE finie = 1 ORDER BY id DESC LIMIT 1'
+  );
+  return derniere?.douleur ? derniere.douleur_zone : null;
+}
+
 // ---------- Pendant la séance ----------
 
-export async function commencerSeance(db: SQLiteDatabase, date: string, jour: JourPrevu) {
+export async function commencerSeance(
+  db: SQLiteDatabase,
+  date: string,
+  jour: JourPrevu,
+  allegee = false
+) {
   // Une seule séance à la fois. Je suis motivé, mais pas à ce point.
   if (await trouverSeanceEnCours(db)) return;
 
   await db.withTransactionAsync(async () => {
     const { lastInsertRowId: seanceId } = await db.runAsync(
-      'INSERT INTO seances (date, nom, debut) VALUES (?, ?, ?)',
+      'INSERT INTO seances (date, nom, debut, allegee) VALUES (?, ?, ?, ?)',
       date,
       jour.session,
-      Date.now()
+      Date.now(),
+      allegee ? 1 : 0
     );
 
     for (const [ordre, exo] of jour.exercises.entries()) {

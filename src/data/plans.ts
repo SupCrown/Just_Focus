@@ -71,7 +71,8 @@ export async function trouverPlanDuMoment(
   return plan;
 }
 
-// Ce que j'ai fait la dernière fois sur cet exercice (séances terminées seulement)
+// Ce que j'ai fait la dernière fois sur cet exercice.
+// Les séances allégées ne comptent pas : une mauvaise nuit ne doit pas faire baisser mes charges.
 export async function trouverDerniereFois(
   db: SQLiteDatabase,
   nomExo: string
@@ -83,6 +84,7 @@ export async function trouverDerniereFois(
      JOIN seances ON seances.id = exercices.seance_id
      WHERE exercices.nom = ?
        AND seances.finie = 1
+       AND seances.allegee = 0
        AND EXISTS (SELECT 1 FROM series WHERE series.exercice_id = exercices.id)
      ORDER BY seances.date DESC, exercices.id DESC
      LIMIT 1`,
