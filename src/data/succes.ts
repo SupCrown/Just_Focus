@@ -2,8 +2,8 @@ import { SQLiteDatabase } from 'expo-sqlite';
 
 import { BadgeGagne, BADGES, niveauAtteint, Stats } from '../domain/badges';
 import { trouverExo } from '../domain/catalogue';
-import { aujourdhui, joursEntre } from '../domain/dates';
-import { semainesDAffilee } from '../domain/seance';
+import { aujourdhui, jourDeLaSemaine, joursEntre } from '../domain/dates';
+import { faireLeBilan, semainesDAffilee } from '../domain/seance';
 import { trouverPlan } from './plans';
 import { ecrireReglage, lireObjectif, lireReglage } from './reglages';
 
@@ -21,14 +21,17 @@ type SeanceVue = {
   date: string;
   nom: string;
   debut: number | null;
+  fin: number | null;
   allegee: number;
   tonnage: number;
+  reps: number;
 };
 
 export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
   const seances = await db.getAllAsync<SeanceVue>(
-    `SELECT seances.id, seances.date, seances.nom, seances.debut, seances.allegee,
-            COALESCE(SUM(series.kg * series.reps), 0) AS tonnage
+    `SELECT seances.id, seances.date, seances.nom, seances.debut, seances.fin, seances.allegee,
+            COALESCE(SUM(series.kg * series.reps), 0) AS tonnage,
+            COALESCE(SUM(series.reps), 0) AS reps
      FROM seances
      LEFT JOIN exercices ON exercices.seance_id = seances.id
      LEFT JOIN series ON series.exercice_id = exercices.id
@@ -38,6 +41,7 @@ export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
   );
   const dates = [...new Set(seances.map((s) => s.date))];
   const heures = seances.flatMap((s) => (s.debut ? [new Date(s.debut).getHours()] : []));
+  const durees = seances.flatMap((s) => faireLeBilan([], s.debut, s.fin).minutes ?? []);
 
   return {
     seances: seances.length,
@@ -54,13 +58,27 @@ export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
       `SELECT COUNT(DISTINCT nom) AS n FROM exercices
        WHERE id IN (SELECT exercice_id FROM series)`
     ),
-    jambes: await compterSeancesDeJambes(db),
+    ...(await compterParMuscle(db)),
+    centurion: Math.max(0, ...seances.map((s) => s.reps)),
+    squatteur: Math.max(0, ...durees),
+    eclair: durees.filter((minutes) => minutes < 30).length,
     matin: heures.filter((h) => h >= 4 && h < 9).length,
     nuit: heures.filter((h) => h >= 21 || h < 4).length,
     weekend: await nombre(
       db,
       "SELECT COUNT(*) AS n FROM seances WHERE finie = 1 AND strftime('%w', date) IN ('0', '6')"
     ),
+    lundi: await nombre(
+      db,
+      `SELECT COUNT(DISTINCT seances.id) AS n FROM seances
+       JOIN exercices ON exercices.seance_id = seances.id
+       JOIN series ON series.exercice_id = exercices.id
+       WHERE seances.finie = 1 AND strftime('%w', seances.date) = '1'
+         AND exercices.nom LIKE 'Développé couché%'`
+    ),
+    // Les jours où tout le monde mange et où personne n'a pied à la salle
+    noel: dates.filter((d) => ['12-24', '12-25', '12-31', '01-01'].includes(d.slice(5))).length,
+    vendredi13: dates.filter((d) => d.endsWith('-13') && jourDeLaSemaine(d) === 'friday').length,
     fantome: compterFantomesBattus(seances),
     retour: dates.filter((d, i) => i > 0 && joursEntre(dates[i - 1], d) >= LONGUE_PAUSE).length,
     anciennete: dates.length > 0 ? joursEntre(dates[0], aujourdhui()) : 0,
@@ -69,6 +87,15 @@ export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
     ...(await compterLesJours(db)),
     repas: await nombre(db, 'SELECT COUNT(*) AS n FROM repas WHERE valide = 1'),
     favoris: await nombre(db, 'SELECT COUNT(*) AS n FROM favoris'),
+    collations: await nombre(
+      db,
+      "SELECT COUNT(*) AS n FROM repas WHERE valide = 1 AND type = 'collation'"
+    ),
+    skyr: await compterAliment(db, ['skyr']),
+    // SQLite ne sait pas que Œ et œ, c'est la même lettre. Moi non plus avant ce soir.
+    oeufs: await compterAliment(db, ['Œuf', 'œuf', 'oeuf']),
+    poulet: await compterAliment(db, ['poulet']),
+    pizza: await compterAliment(db, ['pizza']),
 
     eau: await nombre(db, 'SELECT COUNT(*) AS n FROM journees WHERE gourdes >= 4'),
     creatine: await nombre(db, 'SELECT SUM(creatine) AS n FROM journees'),
@@ -83,6 +110,16 @@ export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
        WHERE sommeil_h IS NOT NULL OR energie IS NOT NULL OR moral IS NOT NULL`
     ),
     pesees: await nombre(db, 'SELECT COUNT(poids_kg) AS n FROM mesures'),
+    dormeur: await nombre(db, 'SELECT MAX(sommeil_h) AS n FROM journees'),
+    moral: await nombre(db, 'SELECT COUNT(*) AS n FROM journees WHERE moral = 5'),
+
+    tribunal: await nombre(db, 'SELECT COUNT(*) AS n FROM excuses'),
+    flemme: await nombre(db, "SELECT COUNT(*) AS n FROM excuses WHERE motif = 'flemme'"),
+    pluie: await nombre(db, "SELECT COUNT(*) AS n FROM excuses WHERE motif = 'pluie'"),
+    rattrapages: await lireReglage(db, 'compteur-rattrapages', 0),
+    bingo: await nombre(db, 'SELECT COUNT(*) AS n FROM bingos WHERE lignes > 0'),
+    capsules: await nombre(db, 'SELECT COUNT(*) AS n FROM capsules'),
+    collection: await nombre(db, 'SELECT COUNT(DISTINCT cle) AS n FROM badges'),
 
     quetes: await nombre(db, 'SELECT COUNT(*) AS n FROM quetes'),
     sauvegardes: await lireReglage(db, 'compteur-sauvegardes', 0),
@@ -101,19 +138,47 @@ async function chargeMax(db: SQLiteDatabase, debutDuNom: string): Promise<number
   return ligne?.n ?? 0;
 }
 
-// Celles où on n'a pas "oublié" les jambes : au moins 3 exos
-async function compterSeancesDeJambes(db: SQLiteDatabase): Promise<number> {
-  const lignes = await db.getAllAsync<{ seance_id: number; nom: string }>(
-    'SELECT seance_id, nom FROM exercices WHERE id IN (SELECT exercice_id FROM series)'
+const BARRE_A_VIDE = 20; // kg
+
+type ExoFait = { seance_id: number; nom: string; series: number; reps: number; a_vide: number };
+
+// Tout ce qui dépend du muscle ou du matériel : la base ne les connaît pas, le catalogue oui
+async function compterParMuscle(db: SQLiteDatabase) {
+  const exos = await db.getAllAsync<ExoFait>(
+    `SELECT exercices.seance_id AS seance_id, exercices.nom AS nom,
+            COUNT(*) AS series, SUM(series.reps) AS reps, SUM(series.kg = ${BARRE_A_VIDE}) AS a_vide
+     FROM exercices
+     JOIN series ON series.exercice_id = exercices.id
+     GROUP BY exercices.id`
   );
-  const parSeance = new Map<number, number>();
-  for (const { seance_id, nom } of lignes) {
-    const muscle = trouverExo(nom)?.muscle;
+  const jambesParSeance = new Map<number, number>();
+  const total = { biceps: 0, mollets: 0, tractions: 0, barre: 0 };
+
+  for (const { seance_id, nom, series, reps, a_vide } of exos) {
+    const exo = trouverExo(nom);
+    const muscle = exo?.muscle;
+    if (muscle === 'biceps' || muscle === 'mollets') total[muscle] += series;
+    if (nom.startsWith('Traction')) total.tractions += reps;
+    if (exo?.materiel === 'barre') total.barre += a_vide;
     if (muscle === 'quadriceps' || muscle === 'ischios' || muscle === 'fessiers') {
-      parSeance.set(seance_id, (parSeance.get(seance_id) ?? 0) + 1);
+      jambesParSeance.set(seance_id, (jambesParSeance.get(seance_id) ?? 0) + 1);
     }
   }
-  return [...parSeance.values()].filter((exos) => exos >= 3).length;
+
+  // Une vraie séance de jambes, c'est 3 exos minimum. En dessous c'est de la figuration.
+  const jambes = [...jambesParSeance.values()].filter((combien) => combien >= 3).length;
+  return { ...total, jambes };
+}
+
+// Combien de fois un aliment a été mangé, d'après un bout de son nom
+async function compterAliment(db: SQLiteDatabase, morceaux: string[]): Promise<number> {
+  const ligne = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM ingredients
+     WHERE repas_id IN (SELECT id FROM repas WHERE valide = 1)
+       AND (${morceaux.map(() => 'nom LIKE ?').join(' OR ')})`,
+    ...morceaux.map((morceau) => `%${morceau}%`)
+  );
+  return ligne?.n ?? 0;
 }
 
 // Le fantôme, c'est moi la dernière fois que j'ai fait cette séance

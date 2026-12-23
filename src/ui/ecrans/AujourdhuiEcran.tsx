@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { lireBingo } from '../../data/bingos';
 import {
   checkInOublie,
   Journee,
@@ -89,6 +90,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     setCheckIns(await lireDatesDesCheckIns(db, lundiDe(date), date));
     setOubliHier(await checkInOublie(db, hier));
     await relireLeMot();
+
+    // Hier aussi : le lundi, il reste peut-être une case du dimanche à cocher
+    await lireBingo(db, hier);
+    await lireBingo(db, date);
 
     // Les badges restent affichés jusqu'au prochain retour sur l'onglet
     setNouveaux(await verifierBadges(db));

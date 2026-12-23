@@ -1,4 +1,6 @@
-import { BADGES, niveauAtteint } from '../badges';
+import glyphes from '@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json';
+
+import { avancement, BADGES, niveauAtteint } from '../badges';
 import { ajouterJours, joursEntre } from '../dates';
 import { ecrireMotDuSoir, Journal } from '../motDuSoir';
 import { joursDeQuete, queteDuJour, QUETES } from '../quetes';
@@ -17,6 +19,18 @@ describe('badges', () => {
     const [habitue] = BADGES;
     const niveaux = [0, 4, 5, 25, 100, 299, 300].map((n) => niveauAtteint(habitue, { seances: n }));
     expect(niveaux).toEqual([0, 0, 1, 2, 3, 3, 4]);
+  });
+
+  test('l’avancement vise le prochain palier, pas le dernier', () => {
+    const [habitue] = BADGES;
+    expect(avancement(habitue, { seances: 4 }, 0)).toBe(0.8);
+    expect(avancement(habitue, { seances: 5 }, 1)).toBe(0.2);
+    expect(avancement(habitue, { seances: 999 }, 4)).toBe(1);
+  });
+
+  test('chaque icône existe vraiment', () => {
+    // Une icône mal écrite s'affiche comme un point d'interrogation. Ça m'est arrivé. Pendant une heure.
+    expect(BADGES.filter((b) => !(b.icone in glyphes)).map((b) => b.icone)).toEqual([]);
   });
 });
 

@@ -53,6 +53,33 @@ export const BADGES: Badge[] = [
   { cle: 'quetes', nom: 'Aventurier', but: '{n} quêtes surprises réussies', icone: 'sword-cross', paliers: [1, 8, 30, 80] },
   { cle: 'sauvegardes', nom: 'Prudent', but: '{n} sauvegardes', icone: 'content-save', paliers: [1, 5, 15, 40] },
   { cle: 'bavard', nom: 'Bavard', but: '{n} messages au coach', icone: 'chat', paliers: [3, 25, 100, 300] },
+  { cle: 'bingo', nom: 'Bingo !', but: '{n} semaines avec une ligne au bingo', icone: 'grid', paliers: [1, 6, 20, 50] },
+  { cle: 'capsules', nom: 'Facteur temporel', but: '{n} capsules enterrées', icone: 'mailbox', paliers: [1, 3, 8, 15] },
+  { cle: 'collection', nom: 'Collection complète', but: '{n} badges différents', icone: 'treasure-chest', paliers: [10, 25, 45, 60] },
+  // --- La salle, mais je n'étais plus très sérieux
+  { cle: 'biceps', nom: 'T-shirt trop petit', but: '{n} séries de biceps', icone: 'tshirt-crew', paliers: [20, 150, 500, 1200] },
+  { cle: 'mollets', nom: 'Les grands oubliés', but: '{n} séries de mollets', icone: 'stairs', paliers: [10, 80, 250, 600] },
+  { cle: 'tractions', nom: 'Cousin du gibbon', but: '{n} reps de tractions', icone: 'gymnastics', paliers: [20, 200, 800, 2500] },
+  { cle: 'barre', nom: 'La barre, toute nue', but: '{n} séries à la barre à vide', icone: 'minus-thick', paliers: [3, 20, 60, 150] },
+  { cle: 'lundi', nom: 'Fête nationale du couché', but: '{n} développés couchés un lundi', icone: 'human-handsup', paliers: [2, 10, 30, 80] },
+  { cle: 'centurion', nom: 'Centurion', but: '{n} reps dans une seule séance', icone: 'shield-sword', paliers: [100, 180, 260, 350] },
+  { cle: 'squatteur', nom: 'Squatteur de salle', but: 'Une séance de {n} minutes', icone: 'home-clock', paliers: [45, 60, 80, 100] },
+  { cle: 'eclair', nom: 'Garé en double file', but: '{n} séances de moins de 30 minutes', icone: 'flash', paliers: [1, 8, 25, 60] },
+  { cle: 'noel', nom: 'Le père Noël fait des tractions', but: '{n} séances un 24, 25, 31 décembre ou 1er janvier', icone: 'pine-tree', paliers: [1, 2, 4, 8] },
+  { cle: 'vendredi13', nom: 'Même pas peur', but: '{n} séances un vendredi 13', icone: 'cat', paliers: [1, 2, 3, 5] },
+  // --- Le frigo ne ment pas
+  { cle: 'skyr', nom: 'Skyrologue', but: '{n} skyrs avalés', icone: 'cup', paliers: [3, 30, 120, 365] },
+  { cle: 'oeufs', nom: 'Poule de luxe', but: '{n} fois des œufs', icone: 'egg', paliers: [5, 50, 150, 400] },
+  { cle: 'poulet', nom: 'Terreur du poulailler', but: '{n} fois du poulet', icone: 'food-drumstick', paliers: [5, 50, 150, 400] },
+  { cle: 'pizza', nom: 'Faute avouée', but: '{n} pizzas notées quand même', icone: 'pizza', paliers: [1, 5, 15, 40] },
+  { cle: 'collations', nom: 'Juste un petit truc', but: '{n} collations', icone: 'cookie', paliers: [5, 50, 200, 500] },
+  // --- Les bonnes excuses
+  { cle: 'tribunal', nom: 'Client régulier', but: '{n} passages au tribunal', icone: 'gavel', paliers: [1, 5, 15, 40] },
+  { cle: 'flemme', nom: 'Flemme assumée', but: '{n} fois « la flemme », sans détour', icone: 'sofa', paliers: [1, 4, 10, 25] },
+  { cle: 'pluie', nom: 'En sucre', but: '{n} séances annulées pour cause de pluie', icone: 'umbrella', paliers: [1, 3, 7, 15] },
+  { cle: 'rattrapages', nom: 'Retour vers hier', but: '{n} check-ins remplis en retard', icone: 'history', paliers: [1, 5, 20, 60] },
+  { cle: 'dormeur', nom: 'La Belle au bois dormant', but: 'Une nuit de {n} heures', icone: 'bed', paliers: [9, 10, 11, 12] },
+  { cle: 'moral', nom: 'Soleil portatif', but: '{n} jours avec le moral à 5/5', icone: 'white-balance-sunny', paliers: [3, 20, 60, 150] },
 ];
 
 export type Stats = Record<string, number>;
@@ -61,6 +88,12 @@ export type Stats = Record<string, number>;
 export function niveauAtteint(badge: Badge, stats: Stats): number {
   const valeur = stats[badge.cle] ?? 0;
   return badge.paliers.filter((palier) => valeur >= palier).length;
+}
+
+// Où on en est du prochain palier, entre 0 et 1. Platine = 1, il n'y a plus rien à attraper.
+export function avancement(badge: Badge, stats: Stats, niveau: number): number {
+  const prochain = badge.paliers[niveau];
+  return prochain === undefined ? 1 : Math.min(1, (stats[badge.cle] ?? 0) / prochain);
 }
 
 export type BadgeGagne = { badge: Badge; niveau: number };

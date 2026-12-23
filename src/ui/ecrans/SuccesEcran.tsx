@@ -3,15 +3,28 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { calculerStats, lireNiveauxGagnes } from '../../data/succes';
-import { Badge, BADGES, NIVEAUX, Stats } from '../../domain/badges';
+import { avancement, Badge, BADGES, NIVEAUX, Stats } from '../../domain/badges';
 import { ecrireNombre } from '../../domain/textes';
 import { BarreBlocs } from '../composants/BarreBlocs';
 import { Carte } from '../composants/Carte';
+import { Choix } from '../composants/Choix';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Medaille } from '../composants/Medaille';
 import { couleurs, textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
+
+type Tri = 'tous' | 'presque' | 'gagnes' | 'secrets';
+
+const TRIS: { valeur: Tri; nom: string }[] = [
+  { valeur: 'tous', nom: 'Tous' },
+  { valeur: 'presque', nom: 'Presque' },
+  { valeur: 'gagnes', nom: 'Gagnés' },
+  { valeur: 'secrets', nom: 'À gagner' },
+];
+
+// "Presque" = à moins de la moitié du chemin du prochain palier, les plus proches en premier
+const PRESQUE = 0.5;
 
 // La vitrine. On touche un badge pour voir ce qu'il manque.
 export function SuccesEcran({ onFini }: { onFini: () => void }) {
@@ -19,6 +32,7 @@ export function SuccesEcran({ onFini }: { onFini: () => void }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [gagnes, setGagnes] = useState<Record<string, number>>({});
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [tri, setTri] = useState<Tri>('tous');
 
   useBoutonRetour(onFini);
 
@@ -31,10 +45,26 @@ export function SuccesEcran({ onFini }: { onFini: () => void }) {
   const possible = BADGES.length * NIVEAUX.length;
   const badgeOuvert = BADGES.find((b) => b.cle === ouvert);
 
+  function choisirLesBadges(): Badge[] {
+    const niveau = (badge: Badge) => gagnes[badge.cle] ?? 0;
+    if (tri === 'gagnes') return BADGES.filter((b) => niveau(b) > 0);
+    if (tri === 'secrets') return BADGES.filter((b) => niveau(b) === 0);
+    if (tri === 'tous' || !stats) return BADGES;
+
+    const part = (badge: Badge) => avancement(badge, stats, niveau(badge));
+    return BADGES.filter((b) => part(b) >= PRESQUE && niveau(b) < NIVEAUX.length).sort(
+      (a, b) => part(b) - part(a)
+    );
+  }
+
+  const visibles = choisirLesBadges();
+
   return (
     <Ecran titre="Succès" surTitre={`${total} paliers sur ${possible}`}>
       <BarreBlocs rempli={total / possible} blocs={28} hauteur={10} />
-      <View style={styles.espace} />
+      <View style={styles.tris}>
+        <Choix options={TRIS} choisi={tri} onChoisir={setTri} />
+      </View>
 
       {badgeOuvert && stats && (
         <DetailBadge
@@ -44,8 +74,11 @@ export function SuccesEcran({ onFini }: { onFini: () => void }) {
         />
       )}
 
+      {visibles.length === 0 && (
+        <Text style={[textes.discret, styles.rien]}>Rien ici pour l'instant. Ça va venir.</Text>
+      )}
       <View style={styles.vitrine}>
-        {BADGES.map((badge) => {
+        {visibles.map((badge) => {
           const niveau = gagnes[badge.cle] ?? 0;
           return (
             <Pressable
@@ -92,8 +125,12 @@ function DetailBadge({ badge, niveau, valeur }: { badge: Badge; niveau: number; 
 }
 
 const styles = StyleSheet.create({
-  espace: {
-    height: 20,
+  tris: {
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  rien: {
+    marginBottom: 16,
   },
   vitrine: {
     flexDirection: 'row',
