@@ -17,11 +17,12 @@ import { Icone, NomIcone } from './composants/Icone';
 import { couleurs, polices, tailles } from './theme';
 import { useDateDuJour } from './useDateDuJour';
 
-// Les onglets qui existent. Aucun n'a besoin de paramètres.
+// Les onglets qui existent, et ce qu'on peut leur demander en les ouvrant
 export type ListeOnglets = {
   Aujourdhui: undefined;
   Seance: undefined;
-  Bouffe: undefined;
+  // La date du jour à ouvrir, sinon c'est aujourd'hui
+  Bouffe: { date: string } | undefined;
   Historique: undefined;
   Reglages: undefined;
 };

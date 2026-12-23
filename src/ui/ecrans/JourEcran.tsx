@@ -1,0 +1,220 @@
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { Text } from 'react-native';
+
+import { Journee, lireJournee, modifierJournee } from '../../data/journees';
+import { lireJours } from '../../data/jours';
+import { trouverPlan } from '../../data/plans';
+import { lireObjectif } from '../../data/reglages';
+import {
+  commencerSeance,
+  lireSeancesFinies,
+  rouvrirSeance,
+  Seance,
+  trouverSeanceEnCours,
+} from '../../data/seances';
+import { compterUnDePlus } from '../../data/succes';
+import {
+  ajouterJours,
+  ecrireDate,
+  ecrireIlYA,
+  jourDeLaSemaine,
+  joursEntre,
+} from '../../domain/dates';
+import { estUnJourDeRepos, JourPrevu } from '../../domain/formats';
+import { checkInFait, JourResume } from '../../domain/jours';
+import { ecrireTicket, LigneTicket } from '../../domain/ticket';
+import { Carte } from '../composants/Carte';
+import { CarteCheckIn } from '../composants/CarteCheckIn';
+import { CarteJour } from '../composants/CarteJour';
+import { CarteMotDuSoir } from '../composants/CarteMotDuSoir';
+import { CartePoids } from '../composants/CartePoids';
+import { Ecran } from '../composants/Ecran';
+import { GrosBouton } from '../composants/GrosBouton';
+import { SuiviDuJour } from '../composants/SuiviDuJour';
+import { Ticket } from '../composants/Ticket';
+import { Tribunal } from '../composants/Tribunal';
+import type { ListeOnglets } from '../Navigation';
+import { textes } from '../theme';
+import { useBoutonRetour } from '../useBoutonRetour';
+import { useDateDuJour } from '../useDateDuJour';
+import { useMotDuSoir } from '../useMotDuSoir';
+
+type Props = {
+  // Le jour affiché en premier. Ensuite on se promène avec les flèches.
+  depart: string;
+  onFini: () => void;
+};
+
+// Le bilan d'une journée. La machine à remonter le temps, mais seulement pour noter des gourdes.
+export function JourEcran({ depart, onFini }: Props) {
+  const [date, setDate] = useState(depart);
+
+  useBoutonRetour(onFini);
+
+  // "key" : changer de jour recommence l'écran de zéro. Sinon le check-in de lundi se retrouve mardi.
+  return <UnJour key={date} date={date} onChanger={setDate} onFini={onFini} />;
+}
+
+type JourProps = { date: string; onChanger: (date: string) => void; onFini: () => void };
+
+type Contenu = {
+  resume: JourResume;
+  ticket: LigneTicket[];
+  prevu: JourPrevu | null;
+  seance: Seance | null;
+  journee: Journee;
+  // Une séance commencée et pas terminée, ce jour-là ou un autre
+  enCours: Seance | null;
+};
+
+function UnJour({ date, onChanger, onFini }: JourProps) {
+  const db = useSQLiteContext();
+  const navigation = useNavigation<BottomTabNavigationProp<ListeOnglets>>();
+  const maintenant = useDateDuJour();
+  const [contenu, setContenu] = useState<Contenu | null>(null);
+  const { mot, coachEcrit, ecrire } = useMotDuSoir(date);
+
+  const recharger = useCallback(async () => {
+    const [resume] = await lireJours(db, date, date);
+    const plan = await trouverPlan(db, date);
+    const objectif = plan ? await lireObjectif(db, plan) : { kcal: 0, proteines: 0 };
+    const seances = await lireSeancesFinies(db, date, date);
+
+    setContenu({
+      resume,
+      ticket: ecrireTicket(
+        resume,
+        seances.flatMap((s) => s.exercices),
+        objectif
+      ),
+      prevu: plan?.days.find((j) => j.weekday === jourDeLaSemaine(date)) ?? null,
+      seance: seances[seances.length - 1] ?? null,
+      journee: await lireJournee(db, date),
+      enCours: await trouverSeanceEnCours(db),
+    });
+  }, [db, date]);
+
+  useFocusEffect(
+    useCallback(() => {
+      recharger();
+    }, [recharger])
+  );
+
+  const ecart = joursEntre(date, maintenant);
+  const passe = ecart > 0;
+
+  async function changerSuivi(champ: keyof Journee, valeur: number | null) {
+    await modifierJournee(db, date, champ, valeur);
+    await recharger();
+  }
+
+  async function apresCheckIn() {
+    if (passe && contenu && !checkInFait(contenu.resume)) await compterUnDePlus(db, 'rattrapages');
+    await recharger();
+    await ecrire();
+  }
+
+  async function rattraperLaSeance(prevu: JourPrevu) {
+    await commencerSeance(db, date, prevu);
+    navigation.navigate('Seance');
+  }
+
+  async function corrigerLaSeance(seance: Seance) {
+    await rouvrirSeance(db, seance.id);
+    navigation.navigate('Seance');
+  }
+
+  function blocSeance({ prevu, seance, enCours }: Contenu) {
+    if (enCours) {
+      // Une seule séance ouverte à la fois, donc celle-là passe avant le reste
+      return (
+        <Carte titre="Séance pas terminée" icone="dumbbell">
+          <Text style={textes.courant}>
+            {enCours.nom}, {ecrireDate(enCours.date).toLowerCase()}. Termine-la avant de toucher aux
+            autres.
+          </Text>
+          <GrosBouton
+            texte="Aller à la séance"
+            icone="play"
+            style="gris"
+            onPress={() => navigation.navigate('Seance')}
+          />
+        </Carte>
+      );
+    }
+    if (seance) {
+      return (
+        <GrosBouton
+          texte="Corriger la séance"
+          icone="pencil"
+          style="gris"
+          onPress={() => corrigerLaSeance(seance)}
+        />
+      );
+    }
+    if (passe && prevu && !estUnJourDeRepos(prevu)) {
+      return <Tribunal date={date} onRattraper={() => rattraperLaSeance(prevu)} />;
+    }
+    return null;
+  }
+
+  function contenuDuJour(tout: Contenu) {
+    if (ecart < 0) {
+      return (
+        <>
+          {tout.prevu && !estUnJourDeRepos(tout.prevu) ? (
+            <CarteJour jour={tout.prevu} cestAujourdhui={false} fait={false} ouvert />
+          ) : (
+            <Carte titre="Repos" icone="weather-night" />
+          )}
+          <Text style={textes.discret}>
+            Pas encore arrivé. L'app note le passé, pour l'avenir il faudra voir avec une voyante.
+          </Text>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <CarteCheckIn date={date} enRetard={passe} onEnregistre={apresCheckIn} />
+        <Ticket date={date} lignes={tout.ticket} />
+        {blocSeance(tout)}
+        {mot && <CarteMotDuSoir mot={mot} enAttente={coachEcrit} />}
+        <GrosBouton
+          texte="Noter un repas ce jour-là"
+          icone="food-drumstick"
+          style="gris"
+          onPress={() => navigation.navigate('Bouffe', { date })}
+        />
+        <Text style={[textes.etiquette, { marginTop: 24, marginBottom: 8 }]}>À compléter</Text>
+        <SuiviDuJour journee={tout.journee} onChange={changerSuivi} />
+        <CartePoids date={date} />
+      </>
+    );
+  }
+
+  return (
+    <Ecran
+      titre={ecrireDate(date)}
+      surTitre={ecrireIlYA(ecart)}
+      raccourcis={[
+        {
+          nom: 'Jour d’avant',
+          icone: 'chevron-left',
+          onPress: () => onChanger(ajouterJours(date, -1)),
+        },
+        {
+          nom: 'Jour d’après',
+          icone: 'chevron-right',
+          onPress: () => onChanger(ajouterJours(date, 1)),
+        },
+      ]}
+    >
+      {contenu && contenuDuJour(contenu)}
+      <GrosBouton texte="Retour" icone="chevron-left" style="texte" onPress={onFini} />
+    </Ecran>
+  );
+}

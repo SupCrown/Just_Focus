@@ -57,6 +57,31 @@ export async function lireCheckIn(db: SQLiteDatabase, date: string): Promise<Che
   return ligne ?? { sommeil_h: null, energie: null, moral: null, note: '' };
 }
 
+// Les dates où le check-in est fait
+export async function lireDatesDesCheckIns(
+  db: SQLiteDatabase,
+  du: string,
+  au: string
+): Promise<string[]> {
+  const lignes = await db.getAllAsync<{ date: string }>(
+    `SELECT date FROM journees
+     WHERE date BETWEEN ? AND ?
+       AND (sommeil_h IS NOT NULL OR energie IS NOT NULL OR moral IS NOT NULL)`,
+    du,
+    au
+  );
+  return lignes.map((l) => l.date);
+}
+
+// Sauf si je n'avais pas encore l'app ce jour-là. On ne juge pas les gens sur leur vie d'avant.
+export async function checkInOublie(db: SQLiteDatabase, date: string): Promise<boolean> {
+  const dejaLa = await db.getFirstAsync<{ date: string }>(
+    'SELECT date FROM journees WHERE date < ? LIMIT 1',
+    date
+  );
+  return dejaLa !== null && (await lireDatesDesCheckIns(db, date, date)).length === 0;
+}
+
 export async function enregistrerCheckIn(db: SQLiteDatabase, date: string, checkIn: CheckIn) {
   await db.runAsync(
     `INSERT INTO journees (date, sommeil_h, energie, moral, note) VALUES (?, ?, ?, ?, ?)

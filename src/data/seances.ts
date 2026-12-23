@@ -1,5 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
+import { aujourdhui } from '../domain/dates';
 import { JourPrevu } from '../domain/formats';
 import { estUnRecord, Serie } from '../domain/progression';
 
@@ -148,7 +149,8 @@ export async function commencerSeance(
       'INSERT INTO seances (date, nom, debut, allegee) VALUES (?, ?, ?, ?)',
       date,
       jour.session,
-      Date.now(),
+      // Une séance rattrapée après coup n'a pas d'heure de début, je ne vais pas l'inventer
+      date === aujourdhui() ? Date.now() : null,
       allegee ? 1 : 0
     );
 

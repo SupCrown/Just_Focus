@@ -13,8 +13,9 @@ type Props = {
   cestAujourdhui: boolean;
   fait: boolean;
   ouvert: boolean;
-  onBasculer: () => void;
-  onCommencer: () => void;
+  // Absents = juste pour regarder
+  onBasculer?: () => void;
+  onCommencer?: () => void;
 };
 
 // Un jour du programme. Fermé : le nom et la durée. Ouvert : tous les exercices.
@@ -47,7 +48,9 @@ export function CarteJour({ jour, cestAujourdhui, fait, ouvert, onBasculer, onCo
           </Text>
         </View>
         {fait && <Icone nom="check-bold" couleur={couleurs.jauneQuiPique} />}
-        <Icone nom={ouvert ? 'chevron-up' : 'chevron-down'} couleur={couleurs.texteDiscret} />
+        {onBasculer && (
+          <Icone nom={ouvert ? 'chevron-up' : 'chevron-down'} couleur={couleurs.texteDiscret} />
+        )}
       </Pressable>
 
       {ouvert && (
@@ -58,12 +61,14 @@ export function CarteJour({ jour, cestAujourdhui, fait, ouvert, onBasculer, onCo
           {jour.finishers.map((supplice, i) => (
             <Ligne key={i} nom={supplice.name} detail={resumerFinition(supplice)} />
           ))}
-          <GrosBouton
-            texte={fait ? 'Refaire' : 'Commencer'}
-            icone="play"
-            style={cestAujourdhui && !fait ? 'jaune' : 'gris'}
-            onPress={onCommencer}
-          />
+          {onCommencer && (
+            <GrosBouton
+              texte={fait ? 'Refaire' : 'Commencer'}
+              icone="play"
+              style={cestAujourdhui && !fait ? 'jaune' : 'gris'}
+              onPress={onCommencer}
+            />
+          )}
         </View>
       )}
     </View>

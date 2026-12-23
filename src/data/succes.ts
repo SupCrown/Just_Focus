@@ -193,7 +193,7 @@ export async function verifierBadges(db: SQLiteDatabase): Promise<BadgeGagne[]> 
 }
 
 // Pour ce qui n'est rangé nulle part ailleurs : "encore un de plus"
-export async function compterUnDePlus(db: SQLiteDatabase, quoi: 'sauvegardes' | 'coach') {
+export async function compterUnDePlus(db: SQLiteDatabase, quoi: 'sauvegardes' | 'coach' | 'rattrapages') {
   const cle = `compteur-${quoi}`;
   await ecrireReglage(db, cle, (await lireReglage(db, cle, 0)) + 1);
 }

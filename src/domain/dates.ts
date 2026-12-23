@@ -61,6 +61,14 @@ export function joursEntre(du: string, au: string): number {
   return (Date.UTC(a2, m2 - 1, j2) - Date.UTC(a1, m1 - 1, j1)) / (24 * 60 * 60 * 1000);
 }
 
+// 0 = "Aujourd'hui", 1 = "Hier", -1 = "Demain"...
+export function ecrireIlYA(joursEcoules: number): string {
+  if (joursEcoules === 0) return "Aujourd'hui";
+  if (joursEcoules === 1) return 'Hier';
+  if (joursEcoules === -1) return 'Demain';
+  return joursEcoules > 0 ? `Il y a ${joursEcoules} jours` : `Dans ${-joursEcoules} jours`;
+}
+
 // "2026-12-15" -> "15/12"
 export function ecrireDateCourte(dateTexte: string): string {
   const [, mois, jour] = dateTexte.split('-');

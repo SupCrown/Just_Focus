@@ -4,15 +4,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { expliquerErreur } from '../../data/coach/ApiCoachProvider';
-import { reveillerLeCoach } from '../../data/coach/discussion';
-import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
 import {
-  enregistrerMotDuSoir,
-  lireMotDuSoir,
-  MotDuSoir,
-  preparerMotDuSoir,
-} from '../../data/motsDuSoir';
+  checkInOublie,
+  Journee,
+  JOURNEE_VIDE,
+  lireDatesDesCheckIns,
+  lireJournee,
+  modifierJournee,
+} from '../../data/journees';
 import { programmerRappels } from '../../data/notifications';
 import { trouverPlanDuMoment } from '../../data/plans';
 import { lireObjectif } from '../../data/reglages';
@@ -28,7 +27,7 @@ import {
 import { verifierBadges } from '../../data/succes';
 import { BadgeGagne } from '../../domain/badges';
 import { Bilan } from '../../domain/bouffe';
-import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
+import { ajouterJours, ecrireDate, jourDeLaSemaine, lundiDe } from '../../domain/dates';
 import { CoachPlan, estUnJourDeRepos, JourPrevu } from '../../domain/formats';
 import { faireLeBilan, semainesDAffilee } from '../../domain/seance';
 import { compter } from '../../domain/textes';
@@ -45,18 +44,22 @@ import { ChiffresDeSeance } from '../composants/ChiffresDeSeance';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Icone } from '../composants/Icone';
+import { LigneBouton } from '../composants/LigneBouton';
 import { NouveauxBadges } from '../composants/NouveauxBadges';
 import { SeanceDuJour } from '../composants/SeanceDuJour';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
 import type { ListeOnglets } from '../Navigation';
 import { couleurs, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
+import { useMotDuSoir } from '../useMotDuSoir';
 import { ChatCoachEcran } from './ChatCoachEcran';
+import { JourEcran } from './JourEcran';
 import { SuccesEcran } from './SuccesEcran';
 
 export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglets, 'Aujourdhui'>) {
   const db = useSQLiteContext();
   const date = useDateDuJour();
+  const hier = ajouterJours(date, -1);
 
   const [plan, setPlan] = useState<CoachPlan | null>(null);
   const [objectif, setObjectif] = useState<Bilan | null>(null);
@@ -65,12 +68,14 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   const [enCours, setEnCours] = useState<Seance | null>(null);
   const [finie, setFinie] = useState<Seance | null>(null);
   const [faites, setFaites] = useState<string[]>([]);
-  const [mot, setMot] = useState<MotDuSoir | null>(null);
+  const [checkIns, setCheckIns] = useState<string[]>([]);
+  const [oubliHier, setOubliHier] = useState(false);
   const [nouveaux, setNouveaux] = useState<BadgeGagne[]>([]);
-  // Le coach est en train d'écrire son mot du soir
-  const [coachEcrit, setCoachEcrit] = useState(false);
   // L'écran ouvert par-dessus celui-ci, avec les boutons en haut à droite
   const [parDessus, setParDessus] = useState<'succes' | 'coach' | null>(null);
+  // Le jour ouvert en touchant la semaine
+  const [jourOuvert, setJourOuvert] = useState<string | null>(null);
+  const { mot, coachEcrit, relire: relireLeMot, ecrire: ecrireLeMot } = useMotDuSoir(date);
 
   const recharger = useCallback(async () => {
     const planDuMoment = await trouverPlanDuMoment(db, date);
@@ -81,11 +86,13 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     setEnCours(await trouverSeanceEnCours(db));
     setFinie(await trouverSeanceFinie(db, date));
     setFaites(await lireDatesDesSeances(db));
-    setMot(await lireMotDuSoir(db, date));
+    setCheckIns(await lireDatesDesCheckIns(db, lundiDe(date), date));
+    setOubliHier(await checkInOublie(db, hier));
+    await relireLeMot();
 
     // Les badges restent affichés jusqu'au prochain retour sur l'onglet
     setNouveaux(await verifierBadges(db));
-  }, [db, date]);
+  }, [db, date, hier, relireLeMot]);
 
   // On relit tout à chaque fois qu'on revient sur l'onglet
   useFocusEffect(
@@ -104,29 +111,14 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
 
   const fermer = useCallback(() => {
     setParDessus(null);
+    setJourOuvert(null);
     // Le coach a pu changer le programme pendant qu'on discutait
     recharger();
   }, [recharger]);
 
   async function apresCheckIn() {
-    // D'abord un mot écrit d'avance, pour ne jamais rester sans rien
-    await enregistrerMotDuSoir(db, await preparerMotDuSoir(db, date));
     await recharger();
-
-    // Ensuite, si le coach est branché, le sien prend la place
-    const coach = await reveillerLeCoach(db);
-    if (!coach) return;
-    setCoachEcrit(true);
-    try {
-      const texte = await coach.ecrireMotDuSoir(date);
-      await enregistrerMotDuSoir(db, { date, texte, auteur: 'coach' });
-      setMot(await lireMotDuSoir(db, date));
-    } catch (erreur) {
-      // Tant pis, on garde le premier. Pas de message d'erreur à 22 h, c'est inhumain.
-      console.warn('Mot du coach raté :', expliquerErreur(erreur));
-    } finally {
-      setCoachEcrit(false);
-    }
+    await ecrireLeMot();
   }
 
   // En attendant le plan on n'affiche rien, ça dure moins longtemps qu'un clignement d'œil
@@ -140,6 +132,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
 
   if (parDessus === 'succes') return <SuccesEcran onFini={fermer} />;
   if (parDessus === 'coach') return <ChatCoachEcran date={date} onFini={fermer} />;
+  if (jourOuvert) return <JourEcran depart={jourOuvert} onFini={fermer} />;
 
   const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
   const semaines = semainesDAffilee(faites, date);
@@ -203,7 +196,24 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         { nom: 'Succès', icone: 'trophy', onPress: () => setParDessus('succes') },
       ]}
     >
-      <BandeauSemaine plan={plan} date={date} faites={faites} />
+      <BandeauSemaine
+        plan={plan}
+        date={date}
+        faites={faites}
+        checkIns={checkIns}
+        onOuvrir={setJourOuvert}
+      />
+
+      {oubliHier && (
+        <Carte enAvant>
+          <LigneBouton
+            nom="Check-in d'hier oublié"
+            sousNom="20 secondes et on n'en parle plus"
+            icone="history"
+            onPress={() => setJourOuvert(hier)}
+          />
+        </Carte>
+      )}
 
       {semaines > 1 && (
         <View style={styles.ligne}>

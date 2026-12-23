@@ -14,19 +14,23 @@ const NOTES = [1, 2, 3, 4, 5].map((n) => ({ valeur: n, nom: String(n) }));
 
 type Props = {
   date: string;
+  // Un jour déjà passé : on l'ouvre direct s'il n'est pas rempli
+  enRetard?: boolean;
   onEnregistre: () => void;
 };
 
 // Le bilan du soir, en 20 secondes chrono
-export function CarteCheckIn({ date, onEnregistre }: Props) {
+export function CarteCheckIn({ date, enRetard = false, onEnregistre }: Props) {
   const db = useSQLiteContext();
   const [fait, setFait] = useState<CheckIn | null>(null);
   const [ouverte, setOuverte] = useState(false);
 
   useEffect(() => {
-    lireCheckIn(db, date).then(setFait);
-    setOuverte(false);
-  }, [db, date]);
+    lireCheckIn(db, date).then((checkIn) => {
+      setFait(checkIn);
+      setOuverte(enRetard && resumer(checkIn) === '');
+    });
+  }, [db, date, enRetard]);
 
   if (!fait) return null;
 
@@ -39,13 +43,13 @@ export function CarteCheckIn({ date, onEnregistre }: Props) {
 
   return (
     <CartePliable
-      titre="Check-in du soir"
+      titre={enRetard ? 'Check-in de ce jour-là' : 'Check-in du soir'}
       icone="sleep"
       resume={resumer(fait) || 'Sommeil, énergie, moral : 20 secondes'}
       ouverte={ouverte}
       onBasculer={() => setOuverte(!ouverte)}
     >
-      <Formulaire depart={fait} onEnregistrer={enregistrer} />
+      <Formulaire depart={fait} enRetard={enRetard} onEnregistrer={enregistrer} />
     </CartePliable>
   );
 }
@@ -61,9 +65,13 @@ function resumer(c: CheckIn): string {
   return morceaux.filter(Boolean).join(' · ');
 }
 
-type FormulaireProps = { depart: CheckIn; onEnregistrer: (checkIn: CheckIn) => void };
+type FormulaireProps = {
+  depart: CheckIn;
+  enRetard: boolean;
+  onEnregistrer: (checkIn: CheckIn) => void;
+};
 
-function Formulaire({ depart, onEnregistrer }: FormulaireProps) {
+function Formulaire({ depart, enRetard, onEnregistrer }: FormulaireProps) {
   // Vide au départ, pas de "8 h" par défaut : je veux mes vraies nuits, même les nulles
   const [sommeil, setSommeil] = useState(enSaisie(depart.sommeil_h));
   const [energie, setEnergie] = useState(depart.energie);
@@ -77,7 +85,7 @@ function Formulaire({ depart, onEnregistrer }: FormulaireProps) {
   return (
     <>
       <ChampTexte
-        nom="Sommeil de la nuit dernière (heures)"
+        nom={enRetard ? 'Sommeil de la nuit d’avant (heures)' : 'Sommeil de la nuit dernière (heures)'}
         saisie={sommeil}
         onChange={setSommeil}
         chiffres

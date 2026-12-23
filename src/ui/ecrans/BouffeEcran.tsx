@@ -1,6 +1,7 @@
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lireAliments } from '../../data/aliments';
@@ -18,7 +19,7 @@ import {
   NOMS_DES_REPAS,
   repasProbable,
 } from '../../domain/bouffe';
-import { ajouterJours, ecrireDate } from '../../domain/dates';
+import { ajouterJours, ecrireDate, joursEntre } from '../../domain/dates';
 import { TYPES_DE_REPAS } from '../../domain/formats';
 import { ecrireKcal, ecrireNombre, ecrirePortion } from '../../domain/textes';
 import { AjoutRapide } from '../composants/AjoutRapide';
@@ -29,18 +30,29 @@ import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Icone, NomIcone } from '../composants/Icone';
 import { LigneBouton } from '../composants/LigneBouton';
+import type { ListeOnglets } from '../Navigation';
 import { couleurs, tailles, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
 import { AlimentsEcran } from './AlimentsEcran';
 import { FicheAliment } from './FicheAliment';
 import { RepasEcran } from './RepasEcran';
 
-export function BouffeEcran() {
+export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouffe'>) {
   const db = useSQLiteContext();
   const vraieDate = useDateDuJour();
   // 0 = aujourd'hui, 1 = hier... pour noter le dîner qu'on avait "oublié"
   const [joursEnArriere, setJoursEnArriere] = useState(0);
   const date = ajouterJours(vraieDate, -joursEnArriere);
+
+  // Nouveau jour, nouvelle assiette
+  useEffect(() => setJoursEnArriere(0), [vraieDate]);
+
+  // On arrive depuis le bilan d'un jour passé : on ouvre directement ce jour-là
+  const demande = route.params;
+  useEffect(() => {
+    if (demande) setJoursEnArriere(joursEntre(demande.date, vraieDate));
+    // Sans vraieDate dans la liste, exprès : sinon demain matin il rouvre encore ce vieux jour
+  }, [demande]);
 
   const [repas, setRepas] = useState<Repas[]>([]);
   const [repasDHier, setRepasDHier] = useState<Repas[]>([]);
