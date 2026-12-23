@@ -102,3 +102,23 @@ export function ecrireDateAvecAnnee(dateTexte: string): string {
   const [annee, mois, jour] = dateTexte.split('-').map(Number);
   return `${jour === 1 ? '1er' : jour} ${MOIS[mois - 1]} ${annee}`;
 }
+
+// ---------- Les mois (toujours repérés par leur 1er jour) ----------
+
+// "2026-12-01" et 1 -> "2027-01-01"
+export function changerDeMois(premier: string, nombre: number): string {
+  const [annee, mois] = premier.split('-').map(Number);
+  return dateEnTexte(new Date(annee, mois - 1 + nombre, 1));
+}
+
+// Le dernier jour, c'est la veille du 1er d'après. Comme ça février se débrouille tout seul.
+export function finDuMois(premier: string): string {
+  return ajouterJours(changerDeMois(premier, 1), -1);
+}
+
+// "2026-12-01" -> "Décembre 2026"
+export function ecrireMois(premier: string): string {
+  const [annee, mois] = premier.split('-').map(Number);
+  const nom = MOIS[mois - 1];
+  return `${nom[0].toUpperCase()}${nom.slice(1)} ${annee}`;
+}

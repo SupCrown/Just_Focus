@@ -66,6 +66,10 @@ export async function lireJours(
       sommeil: journee?.sommeil_h ?? null,
       energie: journee?.energie ?? null,
       moral: journee?.moral ?? null,
+      creatine: journee?.creatine === 1,
+      gainage: journee?.gainage === 1,
+      pas: journee?.pas ?? 0,
+      cardio: journee?.cardio_min ?? 0,
     });
   }
   return jours;

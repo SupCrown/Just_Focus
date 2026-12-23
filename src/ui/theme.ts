@@ -16,6 +16,9 @@ export const couleurs = {
   jauneQuiPique: '#C8E600',
 };
 
+// Du jour vide au jour bien rempli, pour le calendrier. Le même jaune, de plus en plus réveillé.
+export const chaleur = ['#262626', '#3E4700', '#6A7A00', '#9AB000', '#C8E600'];
+
 // Les métaux des badges, du plus facile au plus "j'ai plus de vie sociale"
 export const metaux = {
   bronze: '#C77B3F',

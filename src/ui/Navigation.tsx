@@ -121,7 +121,7 @@ export function Navigation() {
         <Onglets.Screen
           name="Historique"
           component={HistoriqueEcran}
-          options={{ tabBarIcon: icone('chart-line') }}
+          options={{ title: 'Stats', tabBarIcon: icone('chart-bar') }}
         />
         <Onglets.Screen
           name="Reglages"

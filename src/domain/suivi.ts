@@ -53,3 +53,14 @@ export function placerPoints(
     y: hauteur - ((p.valeur - bornes.min) / (bornes.max - bornes.min)) * hauteur,
   }));
 }
+
+// Garde seulement les jours où la valeur a été remplie
+export function enPoints<T extends { date: string }>(
+  lignes: T[],
+  lire: (ligne: T) => number | null
+): Point[] {
+  return lignes.flatMap((ligne) => {
+    const valeur = lire(ligne);
+    return valeur === null ? [] : [{ date: ligne.date, valeur }];
+  });
+}

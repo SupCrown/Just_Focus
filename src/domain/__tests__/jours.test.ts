@@ -18,6 +18,10 @@ const RIEN: JourResume = {
   sommeil: null,
   energie: null,
   moral: null,
+  creatine: false,
+  gainage: false,
+  pas: 0,
+  cardio: 0,
 };
 
 const TOUT: JourResume = {

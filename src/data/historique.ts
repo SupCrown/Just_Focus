@@ -1,5 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
+import { ajouterJours, lundiDe } from '../domain/dates';
 import { Serie } from '../domain/progression';
 
 // kg et reps = la meilleure série de tous les temps
@@ -73,4 +74,42 @@ export async function lireDernieresSeances(
      LIMIT ?`,
     combien
   );
+}
+
+export type TonnageSemaine = { lundi: string; kg: number };
+
+// Les kilos soulevés chaque semaine, de la plus ancienne à celle-ci
+export async function lireTonnages(
+  db: SQLiteDatabase,
+  date: string,
+  semaines: number
+): Promise<TonnageSemaine[]> {
+  const celleCi = lundiDe(date);
+  const debut = ajouterJours(celleCi, -7 * (semaines - 1));
+  const jours = await db.getAllAsync<{ date: string; kg: number }>(
+    `SELECT seances.date AS date, SUM(series.kg * series.reps) AS kg
+     FROM series
+     JOIN exercices ON exercices.id = series.exercice_id
+     JOIN seances ON seances.id = exercices.seance_id
+     WHERE seances.finie = 1 AND seances.date >= ?
+     GROUP BY seances.date`,
+    debut
+  );
+
+  return Array.from({ length: semaines }, (_, i) => {
+    const lundi = ajouterJours(debut, 7 * i);
+    const dedans = jours.filter((jour) => lundiDe(jour.date) === lundi);
+    return { lundi, kg: dedans.reduce((total, jour) => total + jour.kg, 0) };
+  });
+}
+
+export async function lireTonnageTotal(db: SQLiteDatabase): Promise<number> {
+  const ligne = await db.getFirstAsync<{ kg: number | null }>(
+    `SELECT SUM(series.kg * series.reps) AS kg
+     FROM series
+     JOIN exercices ON exercices.id = series.exercice_id
+     JOIN seances ON seances.id = exercices.seance_id
+     WHERE seances.finie = 1`
+  );
+  return ligne?.kg ?? 0;
 }
