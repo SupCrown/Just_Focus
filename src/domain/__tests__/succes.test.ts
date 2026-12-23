@@ -1,0 +1,89 @@
+import { BADGES, niveauAtteint } from '../badges';
+import { ajouterJours, joursEntre } from '../dates';
+import { ecrireMotDuSoir, Journal } from '../motDuSoir';
+import { joursDeQuete, queteDuJour, QUETES } from '../quetes';
+
+describe('badges', () => {
+  test('les paliers montent toujours, et pas deux fois la même clé', () => {
+    for (const { paliers, but } of BADGES) {
+      expect([...paliers].sort((a, b) => a - b)).toEqual(paliers);
+      expect(new Set(paliers).size).toBe(4);
+      expect(but).toContain('{n}');
+    }
+    expect(new Set(BADGES.map((b) => b.cle)).size).toBe(BADGES.length);
+  });
+
+  test('du bronze au platine', () => {
+    const [habitue] = BADGES;
+    const niveaux = [0, 4, 5, 25, 100, 299, 300].map((n) => niveauAtteint(habitue, { seances: n }));
+    expect(niveaux).toEqual([0, 0, 1, 2, 3, 3, 4]);
+  });
+});
+
+describe('quêtes', () => {
+  const lundis = Array.from({ length: 100 }, (_, i) => ajouterJours('2026-01-05', i * 7));
+
+  test('deux par semaine, jamais deux jours de suite dans la semaine', () => {
+    for (const lundi of lundis) {
+      const [un, deux] = joursDeQuete(lundi);
+      expect(joursEntre(un, deux)).toBeGreaterThanOrEqual(2);
+      const jours = Array.from({ length: 7 }, (_, i) => ajouterJours(lundi, i));
+      expect(jours.filter((jour) => queteDuJour(jour))).toEqual([un, deux]);
+    }
+  });
+
+  test('toutes les quêtes passent avant d’en revoir une', () => {
+    const vues = lundis.flatMap(joursDeQuete).map((jour) => queteDuJour(jour)!.cle);
+    expect(new Set(vues.slice(0, QUETES.length)).size).toBe(QUETES.length);
+  });
+
+  test('la quête du jour ne change pas si on rouvre l’app', () => {
+    const [jour] = joursDeQuete('2026-12-21');
+    expect(queteDuJour(jour)).toEqual(queteDuJour(jour));
+  });
+});
+
+describe('mot du soir', () => {
+  const journal: Journal = {
+    date: '2026-12-23',
+    seance: null,
+    seancePrevue: false,
+    repasNotes: 3,
+    kcal: 2300,
+    objectifKcal: 2350,
+    proteines: 160,
+    objectifProteines: 160,
+    gourdes: 4,
+    sommeil: 8,
+    energie: 4,
+    moral: 4,
+    douleur: null,
+    joursDeMoralBas: 0,
+  };
+
+  test('une bonne journée', () => {
+    const mot = ecrireMotDuSoir(journal);
+    expect(mot).toContain('Jour de repos');
+    expect(mot).toContain('pile dans l’objectif');
+    expect(mot).toContain('Protéines validées');
+    expect(mot).toContain('au vert');
+  });
+
+  test('parle de la séance et des records', () => {
+    const seance = { nom: 'Jambes', series: 16, tonnage: 8200, records: 2 };
+    expect(ecrireMotDuSoir({ ...journal, seance })).toContain('2 records');
+  });
+
+  test('donne un conseil précis quand il manque quelque chose', () => {
+    expect(ecrireMotDuSoir({ ...journal, proteines: 100 })).toContain('60 g de protéines');
+    expect(ecrireMotDuSoir({ ...journal, sommeil: 5.5 })).toContain('5,5 h de sommeil');
+    expect(ecrireMotDuSoir({ ...journal, repasNotes: 0 })).toContain('Rien de noté');
+  });
+
+  test('le moral et la douleur passent avant l’eau', () => {
+    const mot = ecrireMotDuSoir({ ...journal, gourdes: 0, joursDeMoralBas: 6, moral: 1 });
+    expect(mot).toContain('médecin');
+    expect(mot).not.toContain('gourde');
+    expect(ecrireMotDuSoir({ ...journal, douleur: 'genou' })).toContain('genou');
+  });
+});

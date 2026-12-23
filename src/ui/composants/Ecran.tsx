@@ -1,13 +1,18 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { couleurs, polices, tailles, textes } from '../theme';
+import { Icone, NomIcone } from './Icone';
+
+// Un petit bouton rond... carré, en haut à droite de l'écran
+export type Raccourci = { nom: string; icone: NomIcone; onPress: () => void };
 
 type Props = {
   titre: string;
   // Le petit texte jaune au-dessus du titre (souvent la date)
   surTitre?: string;
+  raccourcis?: Raccourci[];
   children: ReactNode;
   // Un truc qui reste collé en bas, même quand on fait défiler (le minuteur)
   bas?: ReactNode;
@@ -15,7 +20,7 @@ type Props = {
 
 // La base de tous les écrans : fond noir, gros titre, et le contenu en dessous.
 // Comme ça je ne recopie pas 5 fois la même chose (je l'ai fait, puis j'ai pleuré).
-export function Ecran({ titre, surTitre, children, bas }: Props) {
+export function Ecran({ titre, surTitre, raccourcis = [], children, bas }: Props) {
   // La place prise par la caméra en haut du téléphone
   const encoche = useSafeAreaInsets().top;
 
@@ -29,8 +34,21 @@ export function Ecran({ titre, surTitre, children, bas }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.entete}>
-          {surTitre && <Text style={styles.surTitre}>{surTitre}</Text>}
-          <Text style={textes.affiche}>{titre}</Text>
+          <View style={styles.titres}>
+            {surTitre && <Text style={styles.surTitre}>{surTitre}</Text>}
+            <Text style={textes.affiche}>{titre}</Text>
+          </View>
+          {raccourcis.map(({ nom, icone, onPress }) => (
+            <Pressable
+              key={nom}
+              accessibilityRole="button"
+              accessibilityLabel={nom}
+              style={({ pressed }) => [styles.raccourci, pressed && styles.appuye]}
+              onPress={onPress}
+            >
+              <Icone nom={icone} taille={26} couleur={couleurs.jauneQuiPique} />
+            </Pressable>
+          ))}
         </View>
         {children}
       </ScrollView>
@@ -49,7 +67,24 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   entete: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
     marginBottom: 20,
+  },
+  titres: {
+    flex: 1,
+  },
+  raccourci: {
+    width: 50,
+    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: couleurs.fondCarte,
+    borderRadius: tailles.arrondi,
+  },
+  appuye: {
+    opacity: 0.6,
   },
   surTitre: {
     color: couleurs.jauneQuiPique,

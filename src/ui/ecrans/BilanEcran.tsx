@@ -2,22 +2,25 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Seance } from '../../data/seances';
 import { ecrireDate } from '../../domain/dates';
+import { BadgeGagne } from '../../domain/badges';
 import { faireLeBilan } from '../../domain/seance';
 import { ecrireKg } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
 import { ChiffresDeSeance } from '../composants/ChiffresDeSeance';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
+import { NouveauxBadges } from '../composants/NouveauxBadges';
 import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 
 type Props = {
   seance: Seance;
+  badges: BadgeGagne[];
   onFini: () => void;
 };
 
 // L'écran d'après la séance. Le seul que je lis assis par terre.
-export function BilanEcran({ seance, onFini }: Props) {
+export function BilanEcran({ seance, badges, onFini }: Props) {
   useBoutonRetour(onFini);
 
   const series = seance.exercices.flatMap((exo) => exo.series);
@@ -40,6 +43,8 @@ export function BilanEcran({ seance, onFini }: Props) {
           ))}
         </Carte>
       )}
+
+      <NouveauxBadges gagnes={badges} />
 
       <GrosBouton texte="OK" icone="check-bold" onPress={onFini} />
     </Ecran>

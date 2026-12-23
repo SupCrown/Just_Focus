@@ -12,8 +12,13 @@ import { GrosBouton } from './GrosBouton';
 
 const NOTES = [1, 2, 3, 4, 5].map((n) => ({ valeur: n, nom: String(n) }));
 
+type Props = {
+  date: string;
+  onEnregistre: () => void;
+};
+
 // Le bilan du soir, en 20 secondes chrono
-export function CarteCheckIn({ date }: { date: string }) {
+export function CarteCheckIn({ date, onEnregistre }: Props) {
   const db = useSQLiteContext();
   const [fait, setFait] = useState<CheckIn | null>(null);
   const [ouverte, setOuverte] = useState(false);
@@ -29,6 +34,7 @@ export function CarteCheckIn({ date }: { date: string }) {
     await enregistrerCheckIn(db, date, checkIn);
     setFait(checkIn);
     setOuverte(false);
+    onEnregistre();
   }
 
   return (

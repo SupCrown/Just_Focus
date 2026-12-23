@@ -10,6 +10,7 @@ import {
   toutRestaurer,
   toutSauvegarder,
 } from '../../data/sauvegarde';
+import { compterUnDePlus } from '../../data/succes';
 import { ecrireDate } from '../../domain/dates';
 import { compter } from '../../domain/textes';
 import { textes } from '../theme';
@@ -36,6 +37,7 @@ export function CarteSauvegarde({ onRestauree }: { onRestauree: () => void }) {
   async function sauvegarder() {
     const sauvegarde = await toutSauvegarder(db);
     await partagerJson(`sauvegarde_${sauvegarde.date}.json`, sauvegarde);
+    await compterUnDePlus(db, 'sauvegardes');
   }
 
   async function choisir() {

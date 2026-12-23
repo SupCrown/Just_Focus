@@ -1,5 +1,6 @@
 import { ajouterJours, Jour, JOURS } from './dates';
 import { CoachPlan, estUnJourDeRepos } from './formats';
+import { queteDuJour } from './quetes';
 
 export type CleRappel =
   | 'gourde1'
@@ -8,7 +9,8 @@ export type CleRappel =
   | 'collation'
   | 'salle'
   | 'soir'
-  | 'demain';
+  | 'demain'
+  | 'quete';
 
 export type Rappel = { actif: boolean; heure: number; minute: number };
 export type Rappels = Record<CleRappel, Rappel>;
@@ -21,6 +23,7 @@ export const RAPPELS_DE_BASE: Rappels = {
   salle: { actif: true, heure: 17, minute: 15 },
   soir: { actif: true, heure: 21, minute: 30 },
   demain: { actif: true, heure: 22, minute: 0 },
+  quete: { actif: true, heure: 12, minute: 0 },
 };
 
 export const NOMS_DES_RAPPELS: Record<CleRappel, string> = {
@@ -31,11 +34,12 @@ export const NOMS_DES_RAPPELS: Record<CleRappel, string> = {
   salle: 'Salle (jours de séance)',
   soir: 'Créatine et check-in',
   demain: 'Préparer demain',
+  quete: 'Quête surprise',
 };
 
 // Le téléphone ne sait pas si j'ai bu. Les rappels de gourde sont donc programmés
 // jour par jour, et retirés dès que la gourde est cochée.
-const JOURS_DE_GOURDES_D_AVANCE = 14;
+const JOURS_D_AVANCE = 14;
 
 // Une notification à programmer. "quand" dit si elle revient tous les jours,
 // toutes les semaines, ou une seule fois.
@@ -79,11 +83,23 @@ export function prevoirNotifs(
     }
   }
 
+  if (rappels.quete.actif) {
+    const { heure, minute } = rappels.quete;
+    for (let i = 0; i < JOURS_D_AVANCE; i++) {
+      const jour = ajouterJours(date, i);
+      // Pas de titre dans la notif : c'est une surprise, il faut ouvrir l'app
+      if (queteDuJour(jour)) {
+        const texte = 'Une quête surprise vient d’apparaître !';
+        notifs.push({ id: `quete-${jour}`, texte, heure, minute, quand: { date: jour } });
+      }
+    }
+  }
+
   for (const numero of [1, 2, 3] as const) {
     const { actif, heure, minute } = rappels[`gourde${numero}`];
     if (!actif) continue;
 
-    for (let i = 0; i < JOURS_DE_GOURDES_D_AVANCE; i++) {
+    for (let i = 0; i < JOURS_D_AVANCE; i++) {
       const dejaBue = i === 0 && gourdesBues >= numero;
       if (dejaBue) continue;
 

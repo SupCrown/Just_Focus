@@ -20,6 +20,11 @@ const TABLES = [
   'reglages',
 ];
 
+// Ajoutées après la version 1.1 : une vieille sauvegarde ne les a pas, et ce n'est pas grave
+const TABLES_RECENTES = ['messages', 'badges', 'quetes'];
+
+const TOUTES_LES_TABLES = [...TABLES, ...TABLES_RECENTES];
+
 type Ligne = Record<string, string | number | null>;
 
 export type Sauvegarde = {
@@ -37,7 +42,7 @@ async function lireVersion(db: SQLiteDatabase): Promise<number> {
 // Copie absolument tout dans un seul objet
 export async function toutSauvegarder(db: SQLiteDatabase): Promise<Sauvegarde> {
   const tables: Record<string, Ligne[]> = {};
-  for (const table of TABLES) {
+  for (const table of TOUTES_LES_TABLES) {
     tables[table] = await db.getAllAsync<Ligne>(`SELECT * FROM ${table}`);
   }
   return { type: 'sauvegarde', version: await lireVersion(db), date: aujourdhui(), tables };
@@ -72,15 +77,15 @@ export async function toutRestaurer(db: SQLiteDatabase, sauvegarde: Sauvegarde) 
   await db.withTransactionAsync(async () => {
     // On vide à l'envers : les séries avant les exercices, les exercices avant les séances...
     // Sinon SQLite râle, et il a raison.
-    for (const table of TABLES.slice().reverse()) {
+    for (const table of TOUTES_LES_TABLES.slice().reverse()) {
       await db.runAsync(`DELETE FROM ${table}`);
     }
 
-    for (const table of TABLES) {
+    for (const table of TOUTES_LES_TABLES) {
       const infos = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
       const colonnesConnues = infos.map((c) => c.name);
 
-      for (const ligne of sauvegarde.tables[table]) {
+      for (const ligne of sauvegarde.tables[table] ?? []) {
         // On ne garde que les colonnes qui existent vraiment : le fichier vient de dehors
         const colonnes = Object.keys(ligne).filter((c) => colonnesConnues.includes(c));
         const trous = colonnes.map(() => '?').join(', ');

@@ -9,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 7)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 8)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -64,6 +64,13 @@ export async function preparerBase(db: SQLiteDatabase) {
       // Si l'app était déjà installée, on ne touche surtout à rien.
       if (version === 0) await db.execAsync('DELETE FROM plans');
       await db.execAsync('PRAGMA user_version = 6');
+    });
+  }
+
+  if (version < 7) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_7);
+      await db.execAsync('PRAGMA user_version = 7');
     });
   }
 }
@@ -198,4 +205,27 @@ const AJOUTS_VERSION_4 = `
   ALTER TABLE seances ADD COLUMN debut INTEGER;
   ALTER TABLE seances ADD COLUMN fin INTEGER;
   ALTER TABLE series ADD COLUMN record INTEGER NOT NULL DEFAULT 0;
+`;
+
+const AJOUTS_VERSION_7 = `
+  -- Le mot du soir, un par jour
+  CREATE TABLE messages (
+    date TEXT PRIMARY KEY,
+    texte TEXT NOT NULL,
+    auteur TEXT NOT NULL
+  );
+
+  -- Une ligne par palier gagné : 1 = bronze, 4 = platine
+  CREATE TABLE badges (
+    cle TEXT NOT NULL,
+    niveau INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    PRIMARY KEY (cle, niveau)
+  );
+
+  -- Seulement les quêtes réussies. Les ratées, on fait comme si elles n'avaient jamais existé.
+  CREATE TABLE quetes (
+    date TEXT PRIMARY KEY,
+    cle TEXT NOT NULL
+  );
 `;

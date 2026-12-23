@@ -5,6 +5,12 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Journee, JOURNEE_VIDE, lireJournee, modifierJournee } from '../../data/journees';
+import {
+  enregistrerMotDuSoir,
+  lireMotDuSoir,
+  MotDuSoir,
+  preparerMotDuSoir,
+} from '../../data/motsDuSoir';
 import { programmerRappels } from '../../data/notifications';
 import { trouverPlanDuMoment } from '../../data/plans';
 import { lireObjectif } from '../../data/reglages';
@@ -17,6 +23,8 @@ import {
   trouverSeanceEnCours,
   trouverSeanceFinie,
 } from '../../data/seances';
+import { verifierBadges } from '../../data/succes';
+import { BadgeGagne } from '../../domain/badges';
 import { Bilan } from '../../domain/bouffe';
 import { ecrireDate, jourDeLaSemaine } from '../../domain/dates';
 import { CoachPlan, estUnJourDeRepos } from '../../domain/formats';
@@ -32,15 +40,19 @@ import { BandeauSemaine } from '../composants/BandeauSemaine';
 import { BarreObjectif } from '../composants/BarreObjectif';
 import { Carte } from '../composants/Carte';
 import { CarteCheckIn } from '../composants/CarteCheckIn';
+import { CarteMotDuSoir } from '../composants/CarteMotDuSoir';
 import { CartePoids } from '../composants/CartePoids';
+import { CarteQuete } from '../composants/CarteQuete';
 import { ChiffresDeSeance } from '../composants/ChiffresDeSeance';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Icone } from '../composants/Icone';
+import { NouveauxBadges } from '../composants/NouveauxBadges';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
 import type { ListeOnglets } from '../Navigation';
 import { couleurs, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
+import { SuccesEcran } from './SuccesEcran';
 
 export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglets, 'Aujourdhui'>) {
   const db = useSQLiteContext();
@@ -53,6 +65,9 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   const [enCours, setEnCours] = useState<Seance | null>(null);
   const [finie, setFinie] = useState<Seance | null>(null);
   const [faites, setFaites] = useState<string[]>([]);
+  const [mot, setMot] = useState<MotDuSoir | null>(null);
+  const [nouveaux, setNouveaux] = useState<BadgeGagne[]>([]);
+  const [voirSucces, setVoirSucces] = useState(false);
 
   const recharger = useCallback(async () => {
     const planDuMoment = await trouverPlanDuMoment(db, date);
@@ -63,6 +78,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     setEnCours(await trouverSeanceEnCours(db));
     setFinie(await trouverSeanceFinie(db, date));
     setFaites(await lireDatesDesSeances(db));
+    setMot(await lireMotDuSoir(db, date));
+
+    // Les badges restent affichés jusqu'au prochain retour sur l'onglet
+    setNouveaux(await verifierBadges(db));
   }, [db, date]);
 
   // On relit tout à chaque fois qu'on revient sur l'onglet
@@ -80,6 +99,14 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
     if (champ === 'gourdes') await programmerRappels(db);
   }
 
+  const fermerSucces = useCallback(() => setVoirSucces(false), []);
+
+  async function apresCheckIn() {
+    const nouveauMot = await preparerMotDuSoir(db, date);
+    await enregistrerMotDuSoir(db, nouveauMot);
+    await recharger();
+  }
+
   // En attendant le plan on n'affiche rien, ça dure moins longtemps qu'un clignement d'œil
   if (!plan || !objectif) {
     return (
@@ -87,6 +114,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         {null}
       </Ecran>
     );
+  }
+
+  if (voirSucces) {
+    return <SuccesEcran onFini={fermerSucces} />;
   }
 
   const jour = plan.days.find((j) => j.weekday === jourDeLaSemaine(date));
@@ -157,7 +188,11 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   }
 
   return (
-    <Ecran titre="Aujourd'hui" surTitre={ecrireDate(date)}>
+    <Ecran
+      titre="Aujourd'hui"
+      surTitre={ecrireDate(date)}
+      raccourcis={[{ nom: 'Succès', icone: 'trophy', onPress: () => setVoirSucces(true) }]}
+    >
       <BandeauSemaine plan={plan} date={date} faites={faites} />
 
       {semaines > 1 && (
@@ -167,7 +202,10 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         </View>
       )}
 
+      {mot && <CarteMotDuSoir mot={mot} />}
+      <NouveauxBadges gagnes={nouveaux} />
       {blocSeance()}
+      <CarteQuete date={date} onReussie={recharger} />
 
       {plan.coachNotes !== '' && (
         <View style={styles.ligne}>
@@ -196,7 +234,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
 
       <SuiviDuJour journee={journee} onChange={changerSuivi} />
       <CartePoids date={date} />
-      <CarteCheckIn date={date} />
+      <CarteCheckIn date={date} onEnregistre={apresCheckIn} />
     </Ecran>
   );
 }

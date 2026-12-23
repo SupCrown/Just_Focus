@@ -16,6 +16,14 @@ export const couleurs = {
   jauneQuiPique: '#C8E600',
 };
 
+// Les métaux des badges, du plus facile au plus "j'ai plus de vie sociale"
+export const metaux = {
+  bronze: '#C77B3F',
+  argent: '#C9CED6',
+  or: '#F2C230',
+  platine: '#8FE8F5',
+};
+
 export const polices = {
   // Penchée et très grasse, pour avoir l'air d'aller vite même en restant assis
   affiche: 'BarlowCondensed_800ExtraBold_Italic',
