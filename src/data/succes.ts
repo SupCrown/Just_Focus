@@ -1,6 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
-import { BadgeGagne, BADGES, niveauAtteint, Stats } from '../domain/badges';
+import { BadgeGagne, BADGES, niveauAtteint, RangGagne, Stats } from '../domain/badges';
 import { trouverExo } from '../domain/catalogue';
 import { aujourdhui, jourDeLaSemaine, joursEntre } from '../domain/dates';
 import { faireLeBilan, semainesDAffilee } from '../domain/seance';
@@ -234,6 +234,11 @@ async function compterLesJours(db: SQLiteDatabase) {
 }
 
 // ---------- Les badges ----------
+
+// Tous les rangs gagnés avec leur date, du bronze au platine
+export function lireRangsGagnes(db: SQLiteDatabase): Promise<RangGagne[]> {
+  return db.getAllAsync<RangGagne>('SELECT cle, niveau, date FROM badges ORDER BY niveau');
+}
 
 export async function lireNiveauxGagnes(db: SQLiteDatabase): Promise<Record<string, number>> {
   const lignes = await db.getAllAsync<{ cle: string; niveau: number }>(

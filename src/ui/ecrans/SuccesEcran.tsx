@@ -2,13 +2,12 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { calculerStats, lireNiveauxGagnes } from '../../data/succes';
-import { avancement, Badge, BADGES, ecrireBut, NIVEAUX, Stats } from '../../domain/badges';
-import { ecrireNombre } from '../../domain/textes';
+import { calculerStats, lireRangsGagnes } from '../../data/succes';
+import { avancement, Badge, BADGES, NIVEAUX, RangGagne, Stats } from '../../domain/badges';
 import { BarreBlocs } from '../composants/BarreBlocs';
-import { Carte } from '../composants/Carte';
 import { Choix } from '../composants/Choix';
 import { Ecran } from '../composants/Ecran';
+import { FicheBadge } from '../composants/FicheBadge';
 import { GrosBouton } from '../composants/GrosBouton';
 import { Medaille } from '../composants/Medaille';
 import { couleurs, textes } from '../theme';
@@ -25,12 +24,13 @@ const TRIS: { valeur: Tri; nom: string }[] = [
 
 // "Presque" = à moins de la moitié du chemin du prochain palier, les plus proches en premier
 const PRESQUE = 0.5;
+const PAR_RANGEE = 4;
 
-// La vitrine. On touche un badge pour voir ce qu'il manque.
+// La vitrine. On touche un badge pour voir ce qu'il fallait faire, ou ce qu'il manque.
 export function SuccesEcran({ onFini }: { onFini: () => void }) {
   const db = useSQLiteContext();
   const [stats, setStats] = useState<Stats | null>(null);
-  const [gagnes, setGagnes] = useState<Record<string, number>>({});
+  const [gagnes, setGagnes] = useState<RangGagne[]>([]);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [tri, setTri] = useState<Tri>('tous');
 
@@ -38,15 +38,15 @@ export function SuccesEcran({ onFini }: { onFini: () => void }) {
 
   useEffect(() => {
     calculerStats(db).then(setStats);
-    lireNiveauxGagnes(db).then(setGagnes);
+    lireRangsGagnes(db).then(setGagnes);
   }, [db]);
 
-  const total = Object.values(gagnes).reduce((somme, niveau) => somme + niveau, 0);
+  const rangsDe = (badge: Badge) => gagnes.filter((rang) => rang.cle === badge.cle);
+  const niveau = (badge: Badge) => rangsDe(badge).at(-1)?.niveau ?? 0;
+  const total = BADGES.reduce((somme, badge) => somme + niveau(badge), 0);
   const possible = BADGES.length * NIVEAUX.length;
-  const badgeOuvert = BADGES.find((b) => b.cle === ouvert);
 
   function choisirLesBadges(): Badge[] {
-    const niveau = (badge: Badge) => gagnes[badge.cle] ?? 0;
     if (tri === 'gagnes') return BADGES.filter((b) => niveau(b) > 0);
     if (tri === 'secrets') return BADGES.filter((b) => niveau(b) === 0);
     if (tri === 'tous' || !stats) return BADGES;
@@ -58,6 +58,11 @@ export function SuccesEcran({ onFini }: { onFini: () => void }) {
   }
 
   const visibles = choisirLesBadges();
+  // Coupés en rangées, pour ouvrir la fiche juste sous le badge touché.
+  // Avant elle s'ouvrait tout en haut, et moi je cherchais tout en bas.
+  const rangees = visibles.flatMap((_, i) =>
+    i % PAR_RANGEE === 0 ? [visibles.slice(i, i + PAR_RANGEE)] : []
+  );
 
   return (
     <Ecran titre="Succès" surTitre={`${total} paliers sur ${possible}`}>
@@ -66,61 +71,49 @@ export function SuccesEcran({ onFini }: { onFini: () => void }) {
         <Choix options={TRIS} choisi={tri} onChoisir={setTri} />
       </View>
 
-      {badgeOuvert && stats && (
-        <DetailBadge
-          badge={badgeOuvert}
-          niveau={gagnes[badgeOuvert.cle] ?? 0}
-          valeur={stats[badgeOuvert.cle] ?? 0}
-        />
-      )}
-
       {visibles.length === 0 && (
         <Text style={[textes.discret, styles.rien]}>Rien ici pour l'instant. Ça va venir.</Text>
       )}
-      <View style={styles.vitrine}>
-        {visibles.map((badge) => {
-          const niveau = gagnes[badge.cle] ?? 0;
-          return (
-            <Pressable
-              key={badge.cle}
-              accessibilityRole="button"
-              accessibilityLabel={badge.nom}
-              style={styles.badge}
-              onPress={() => setOuvert(ouvert === badge.cle ? null : badge.cle)}
-            >
-              <Medaille badge={badge} niveau={niveau} />
-              <Text style={[styles.nom, niveau === 0 && styles.pasGagne]} numberOfLines={2}>
-                {badge.nom}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {rangees.map((rangee) => {
+        const badgeOuvert = rangee.find((badge) => badge.cle === ouvert);
+        return (
+          <View key={rangee[0].cle}>
+            <View style={styles.rangee}>
+              {rangee.map((badge) => (
+                <Pressable
+                  key={badge.cle}
+                  accessibilityRole="button"
+                  accessibilityLabel={badge.nom}
+                  style={styles.badge}
+                  onPress={() => setOuvert(ouvert === badge.cle ? null : badge.cle)}
+                >
+                  <Medaille badge={badge} niveau={niveau(badge)} />
+                  <Text
+                    style={[
+                      styles.nom,
+                      niveau(badge) === 0 && styles.pasGagne,
+                      badge === badgeOuvert && styles.nomOuvert,
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {badge.nom}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {badgeOuvert && stats && (
+              <FicheBadge
+                badge={badgeOuvert}
+                valeur={stats[badgeOuvert.cle] ?? 0}
+                rangs={rangsDe(badgeOuvert)}
+              />
+            )}
+          </View>
+        );
+      })}
 
       <GrosBouton texte="Retour" icone="chevron-left" style="gris" onPress={onFini} />
     </Ecran>
-  );
-}
-
-function DetailBadge({ badge, niveau, valeur }: { badge: Badge; niveau: number; valeur: number }) {
-  const prochain = badge.paliers[niveau];
-
-  return (
-    <Carte titre={badge.nom} aDroite={niveau > 0 ? NIVEAUX[niveau - 1] : 'à gagner'} enAvant>
-      {prochain === undefined ? (
-        <Text style={textes.courant}>Platine. Il n'y a rien au-dessus, tu peux souffler.</Text>
-      ) : (
-        <>
-          <Text style={textes.courant}>
-            {NIVEAUX[niveau]} : {ecrireBut(badge, prochain)}
-          </Text>
-          <Text style={[textes.discret, styles.compteur]}>
-            {ecrireNombre(valeur)} / {ecrireNombre(prochain)}
-          </Text>
-          <BarreBlocs rempli={Math.min(1, valeur / prochain)} hauteur={10} />
-        </>
-      )}
-    </Carte>
   );
 }
 
@@ -132,11 +125,9 @@ const styles = StyleSheet.create({
   rien: {
     marginBottom: 16,
   },
-  vitrine: {
+  rangee: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: 18,
-    marginBottom: 12,
+    marginBottom: 18,
   },
   badge: {
     width: '25%',
@@ -154,7 +145,7 @@ const styles = StyleSheet.create({
   pasGagne: {
     color: couleurs.texteDiscret,
   },
-  compteur: {
-    marginBottom: 6,
+  nomOuvert: {
+    color: couleurs.jauneQuiPique,
   },
 });

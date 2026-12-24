@@ -108,3 +108,6 @@ export function avancement(badge: Badge, stats: Stats, niveau: number): number {
 }
 
 export type BadgeGagne = { badge: Badge; niveau: number };
+
+// Une ligne de la base : tel rang de tel badge, tombé tel jour
+export type RangGagne = { cle: string; niveau: number; date: string };
