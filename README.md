@@ -65,8 +65,8 @@ La forme exacte des séries compte moins que le fait de finir près de l'échec,
 
 Il écrit le mot du soir, répond aux questions, et peut changer une séance ou les calories si on lui explique ce qui ne va pas. Chaque changement s'annule d'un appui.
 
-1. Créer une clé API sur [platform.claude.com](https://platform.claude.com) (payant à l'usage, à part de l'abonnement)
-2. Réglages > **Coach IA** : coller la clé et choisir le modèle
+1. Créer une clé API sur [openrouter.ai](https://openrouter.ai) (plein de modèles, dont des gratuits) ou sur [platform.claude.com](https://platform.claude.com) (payant à l'usage)
+2. Réglages > **Coach IA** : coller la clé, l'app reconnaît d'où elle vient, puis choisir le modèle
 3. Cocher ce qu'il a le droit de voir. Le reste ne part jamais.
 
 La clé est rangée dans le coffre chiffré du téléphone. Elle n'est ni dans le code, ni dans les sauvegardes. La discussion est effacée chaque lundi.

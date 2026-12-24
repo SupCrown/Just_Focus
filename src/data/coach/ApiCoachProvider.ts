@@ -5,12 +5,15 @@ import { z } from 'zod';
 
 import { MessageCoach, Modele, ReglagesCoach } from '../../domain/coach';
 import { ajouterJours, lundiDe } from '../../domain/dates';
+import { garderLesBons, ModeleOpenRouter, REPONSE_MAX } from '../../domain/modelesDuCoach';
 import { changerObjectifs, changerSeance, formatObjectifs, formatSeance } from './changements';
+import { estOpenRouter } from './cle';
 import { CONSIGNES_DU_CHAT, CONSIGNES_DU_SOIR } from './consignes';
 import { raconterMaVie, raconterPeriode } from './contexte';
 import { FileCoachProvider } from './FileCoachProvider';
 
-const MAX_TOKENS = 16000;
+// OpenRouter parle la même langue que l'API d'Anthropic. Il n'y a que l'adresse qui change.
+const ADRESSE_OPENROUTER = 'https://openrouter.ai/api';
 // Le nombre d'allers-retours avec ses outils avant qu'on lui dise stop
 const MAX_ALLERS_RETOURS = 6;
 const UNE_MINUTE_ET_DEMIE = 90_000;
@@ -32,7 +35,7 @@ export class ApiCoachProvider extends FileCoachProvider {
   async ecrireMotDuSoir(date: string): Promise<string> {
     const reponse = await this.client.messages.create({
       model: this.reglages.modele.id,
-      max_tokens: MAX_TOKENS,
+      max_tokens: REPONSE_MAX,
       ...this.effort('low'),
       system: CONSIGNES_DU_SOIR,
       messages: [
@@ -88,7 +91,7 @@ export class ApiCoachProvider extends FileCoachProvider {
     try {
       const final = await this.client.beta.messages.toolRunner({
         model: modele.id,
-        max_tokens: MAX_TOKENS,
+        max_tokens: REPONSE_MAX,
         max_iterations: MAX_ALLERS_RETOURS,
         // On renvoie toute la conversation à chaque fois, rien n'est gardé de leur côté pour ça
         thread: false,
@@ -124,13 +127,27 @@ export class ApiCoachProvider extends FileCoachProvider {
 }
 
 function brancher(cle: string): Anthropic {
-  return new Anthropic({ apiKey: cle, timeout: UNE_MINUTE_ET_DEMIE, maxRetries: 1 });
+  return new Anthropic({
+    apiKey: cle,
+    // null = l'adresse habituelle
+    baseURL: estOpenRouter(cle) ? ADRESSE_OPENROUTER : null,
+    timeout: UNE_MINUTE_ET_DEMIE,
+    maxRetries: 1,
+  });
 }
 
 // La liste des modèles à laquelle cette clé a droit. Sert aussi à vérifier que la clé marche.
 export async function listerModeles(cle: string): Promise<Modele[]> {
+  const client = brancher(cle);
+  if (estOpenRouter(cle)) {
+    const { data } = await client.get<{ data: ModeleOpenRouter[] }>('/v1/models/user', {
+      query: { sort: 'most-popular' },
+    });
+    return garderLesBons(data);
+  }
+
   const modeles: Modele[] = [];
-  for await (const m of brancher(cle).models.list()) {
+  for await (const m of client.models.list()) {
     modeles.push({
       id: m.id,
       nom: m.display_name,
@@ -158,20 +175,27 @@ export function expliquerErreur(erreur: unknown): string {
     return 'La clé API est refusée. Vérifie-la dans les réglages.';
   }
   if (erreur instanceof Anthropic.PermissionDeniedError) {
-    return 'Cette clé n’a pas le droit d’utiliser ce modèle.';
+    return 'Cette clé n’a pas le droit d’utiliser ce modèle, ou sa limite de dépense est atteinte.';
   }
   if (erreur instanceof Anthropic.NotFoundError) {
-    return 'Ce modèle n’existe plus. Choisis-en un autre dans les réglages.';
+    return 'Ce modèle n’est pas disponible avec ta clé. Choisis-en un autre dans les réglages.';
   }
   if (erreur instanceof Anthropic.RateLimitError) {
-    return 'Trop de demandes d’un coup. Attends une minute.';
+    return 'Trop de demandes. Attends une minute (les modèles gratuits ont aussi une limite par jour).';
   }
   // Celle-ci doit rester avant APIError, elle en fait partie
   if (erreur instanceof Anthropic.APIConnectionError) {
     return 'Pas de connexion. Le coach a besoin d’internet, lui.';
   }
+  if (erreur instanceof Anthropic.APIError && erreur.status === 402) {
+    return 'Plus assez de crédit sur ton compte. Recharge-le, ou prends un modèle moins cher.';
+  }
   if (erreur instanceof Anthropic.APIError) {
     return `L’API a répondu : ${erreur.message}`;
+  }
+  // Une réponse tellement bizarre que mon code s'est pris les pieds dedans
+  if (erreur instanceof TypeError) {
+    return 'Le modèle a répondu n’importe quoi. Réessaie, ou choisis-en un autre dans les réglages.';
   }
   return erreur instanceof Error ? erreur.message : String(erreur);
 }

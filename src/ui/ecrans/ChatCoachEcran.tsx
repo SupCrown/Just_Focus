@@ -91,7 +91,7 @@ export function ChatCoachEcran({ date, onFini }: Props) {
     return (
       <Ecran titre="Coach" surTitre="Pas encore branché">
         <Text style={textes.courant}>
-          Avec une clé API, un coach IA écrit ton mot du soir, répond à tes questions et peut
+          Avec une clé API (OpenRouter ou Anthropic), un coach IA écrit ton mot du soir, répond à tes questions et peut
           adapter ton programme.
         </Text>
         <Text style={[textes.discret, styles.aide]}>

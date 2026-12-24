@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { expliquerErreur, listerModeles } from '../../data/coach/ApiCoachProvider';
-import { jeterCle, lireCle, rangerCle } from '../../data/coach/cle';
+import { estOpenRouter, jeterCle, lireCle, rangerCle } from '../../data/coach/cle';
 import { ecrireReglagesCoach, lireReglagesCoach } from '../../data/coach/discussion';
 import { Acces, ACCES, ACCES_DE_BASE, Modele } from '../../domain/coach';
+import { chercherModeles } from '../../domain/modelesDuCoach';
 import { BoutonDanger } from '../composants/BoutonDanger';
 import { Carte } from '../composants/Carte';
 import { CaseACocher } from '../composants/CaseACocher';
@@ -17,15 +18,20 @@ import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 
 // Proposé d'office quand la clé y a droit. On peut en prendre un autre juste en dessous.
-const MODELE_CONSEILLE = 'claude-opus-5-6';
+// Le même modèle n'a pas le même nom selon l'adresse. Il a fallu un point au lieu d'un tiret.
+const MODELES_CONSEILLES = ['claude-opus-5-6', 'anthropic/claude-opus-5.6'];
+// OpenRouter en a des centaines. Au-delà, mon pouce demande une augmentation.
+const MAX_AFFICHES = 12;
 
 // Brancher le coach : la clé, le modèle, et ce qu'il a le droit de savoir
 export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
   const db = useSQLiteContext();
   const [cle, setCle] = useState('');
   const [branche, setBranche] = useState(false);
+  const [chezOpenRouter, setChezOpenRouter] = useState(false);
   const [modele, setModele] = useState<Modele | null>(null);
   const [modeles, setModeles] = useState<Modele[]>([]);
+  const [recherche, setRecherche] = useState('');
   const [acces, setAcces] = useState<Acces[]>(ACCES_DE_BASE);
   const [message, setMessage] = useState('');
   const [occupe, setOccupe] = useState(false);
@@ -35,7 +41,9 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
   useEffect(() => {
     async function charger() {
       const reglages = await lireReglagesCoach(db);
-      setBranche((await lireCle()) !== null && reglages !== null);
+      const cleRangee = await lireCle();
+      setBranche(cleRangee !== null && reglages !== null);
+      setChezOpenRouter(cleRangee !== null && estOpenRouter(cleRangee));
       if (!reglages) return;
       setModele(reglages.modele);
       setAcces(reglages.acces);
@@ -52,16 +60,18 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
       if (liste.length === 0) throw new Error('Cette clé ne donne accès à aucun modèle.');
       const choisi =
         liste.find((m) => m.id === modele?.id) ??
-        liste.find((m) => m.id === MODELE_CONSEILLE) ??
+        liste.find((m) => MODELES_CONSEILLES.includes(m.id)) ??
         liste[0];
 
       await rangerCle(cleAEssayer);
       await ecrireReglagesCoach(db, { modele: choisi, acces });
       setModeles(liste);
+      setRecherche('');
       setModele(choisi);
       setBranche(true);
+      setChezOpenRouter(estOpenRouter(cleAEssayer));
       setCle('');
-      setMessage('Le coach est branché.');
+      setMessage(`Le coach est branché avec ${choisi.nom}. Tu peux en choisir un autre plus bas.`);
     } catch (erreur) {
       setMessage(expliquerErreur(erreur));
     } finally {
@@ -89,20 +99,22 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
     await jeterCle();
     await ecrireReglagesCoach(db, null);
     setBranche(false);
+    setChezOpenRouter(false);
     setModele(null);
     setModeles([]);
     setMessage('Clé effacée. L’app reprend ses messages écrits d’avance.');
   }
 
   const toutEstCoche = acces.length === ACCES.length;
+  const trouves = chercherModeles(modeles, recherche);
 
   return (
     <Ecran titre="Coach IA" surTitre={branche ? 'Branché' : 'Pas encore branché'}>
       <Carte titre="Clé API" icone="key-variant">
         <Text style={[textes.discret, styles.texte]}>
-          Il faut une clé Anthropic (platform.claude.com), à part de l'abonnement Claude. Chaque
-          message est facturé sur ton compte, quelques centimes en général. Mets une limite de
-          dépense là-bas, c'est plus sage.
+          Une clé OpenRouter (openrouter.ai) ou Anthropic (platform.claude.com), l'app reconnaît
+          toute seule laquelle c'est. Chaque message est facturé sur ton compte là-bas, sauf avec un
+          modèle gratuit. Mets une limite de dépense, c'est plus sage.
         </Text>
         <ChampTexte
           nom={branche ? 'Remplacer la clé' : 'Colle ta clé ici'}
@@ -128,30 +140,56 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
           {modeles.length === 0 ? (
             <LigneBouton
               nom={modele.nom}
-              sousNom={occupe ? 'Je cherche...' : 'Toucher pour changer'}
+              sousNom={occupe ? 'Je cherche...' : (modele.prix ?? 'Toucher pour changer')}
               onPress={voirLesModeles}
             />
           ) : (
-            modeles.map((m) => (
-              <LigneBouton
-                key={m.id}
-                nom={m.nom}
-                detail={m.id === modele.id ? 'choisi' : undefined}
-                onPress={() => choisirModele(m)}
-              />
-            ))
+            <>
+              {modeles.length > MAX_AFFICHES && (
+                <ChampTexte
+                  nom="Chercher un nom, ou « gratuit »"
+                  saisie={recherche}
+                  onChange={setRecherche}
+                />
+              )}
+              {trouves.slice(0, MAX_AFFICHES).map((m) => (
+                <LigneBouton
+                  key={m.id}
+                  nom={m.nom}
+                  sousNom={m.prix}
+                  detail={m.id === modele.id ? 'choisi' : undefined}
+                  onPress={() => choisirModele(m)}
+                />
+              ))}
+              {trouves.length === 0 && <Text style={textes.courant}>Aucun modèle à ce nom.</Text>}
+              {trouves.length > MAX_AFFICHES && (
+                <Text style={[textes.discret, styles.texte]}>
+                  Et {trouves.length - MAX_AFFICHES} autres. Les plus utilisés sont en premier.
+                </Text>
+              )}
+            </>
           )}
           <Text style={[textes.discret, styles.texte]}>
-            En gros : Haiku coûte le moins cher, Sonnet est au milieu, Opus réfléchit le mieux.
+            {chezOpenRouter
+              ? 'Les prix sont une estimation à la louche. Un petit modèle gratuit répond, mais il se trompe plus souvent quand il change un programme.'
+              : 'En gros : Haiku coûte le moins cher, Sonnet est au milieu, Opus réfléchit le mieux.'}
           </Text>
         </Carte>
       )}
 
       <Carte titre="Ce qu'il peut voir" icone="eye-outline">
         <Text style={[textes.discret, styles.texte]}>
-          Seul ce qui est coché part chez Anthropic, quand tu lui parles ou après ton check-in. Ton
-          message, lui, part toujours en entier. Sans accès au programme, il ne peut rien modifier.
+          Seul ce qui est coché part chez {chezOpenRouter ? 'OpenRouter' : 'Anthropic'}, quand tu lui
+          parles ou après ton check-in. Ton message, lui, part toujours en entier. Sans accès au
+          programme, il ne peut rien modifier.
         </Text>
+        {chezOpenRouter && (
+          <Text style={[textes.discret, styles.texte]}>
+            OpenRouter transmet ensuite à l'entreprise qui fait tourner le modèle. Certaines, surtout
+            pour les gratuits, peuvent garder ce qu'elles reçoivent pour entraîner leurs modèles. Ça
+            s'interdit sur openrouter.ai/settings/privacy.
+          </Text>
+        )}
         <GrosBouton
           texte={toutEstCoche ? 'Tout décocher' : 'Tout cocher'}
           style="gris"

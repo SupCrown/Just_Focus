@@ -46,6 +46,8 @@ export type Modele = {
   nom: string;
   // Certains vieux modèles ne savent pas régler leur effort, et ils se vexent si on demande
   effort: boolean;
+  // Une estimation, seulement pour ceux d'OpenRouter
+  prix?: string;
 };
 
 export type ReglagesCoach = {
