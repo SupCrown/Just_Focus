@@ -61,10 +61,14 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   const saisieEnCours = useRef(false);
   saisieEnCours.current = ajoutRapide || repasOuvert !== null;
 
+  // Je suis allé voir ailleurs avec un repas ouvert. Ça se paie si je l'annule (voir annuler)
+  const partiEnPleineSaisie = useRef(false);
+
   // En partant, on revient à aujourd'hui. Sinon le dîner de ce soir finit dans l'assiette de lundi.
   useFocusEffect(
     useCallback(() => {
       return () => {
+        partiEnPleineSaisie.current = saisieEnCours.current;
         if (!saisieEnCours.current) setJoursEnArriere(0);
       };
     }, [])
@@ -77,6 +81,7 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
     const memeJour = (repasOuvert?.date ?? date) === demande.date;
 
     function ouvrirCeJour(jour: string) {
+      partiEnPleineSaisie.current = false;
       setJoursEnArriere(joursEntre(jour, vraieDate));
       setVoirAliments(false);
       setCreerAliment(false);
@@ -123,22 +128,31 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   );
 
   const revenirALaListe = useCallback(() => {
+    partiEnPleineSaisie.current = false;
     setRepasOuvert(null);
+    setAjoutRapide(false);
     setVoirAliments(false);
     setCreerAliment(false);
     recharger();
   }, [recharger]);
+
+  // Un repas validé, on reste sur son jour pour le voir. Un repas annulé après être allé
+  // voir ailleurs, on revient à aujourd'hui : plus personne ne pense à lundi.
+  const annuler = useCallback(() => {
+    if (partiEnPleineSaisie.current) setJoursEnArriere(0);
+    revenirALaListe();
+  }, [revenirALaListe]);
 
   if (!objectif) {
     return <Ecran titre="Bouffe">{null}</Ecran>;
   }
 
   if (voirAliments) {
-    return <AlimentsEcran onFini={revenirALaListe} />;
+    return <AlimentsEcran onFini={annuler} />;
   }
 
   if (creerAliment) {
-    return <FicheAliment aliment={null} onFini={revenirALaListe} onAnnuler={revenirALaListe} />;
+    return <FicheAliment aliment={null} onFini={annuler} onAnnuler={annuler} />;
   }
 
   if (repasOuvert) {
@@ -149,6 +163,7 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
         dejaMange={additionner(autresRepas.flatMap((r) => r.ingredients))}
         objectif={objectif}
         onFini={revenirALaListe}
+        onAnnuler={annuler}
       />
     );
   }
@@ -161,8 +176,7 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   async function ajouterVite(ingredient: Ingredient) {
     const type = repasProbable(new Date().getHours());
     await enregistrerRepas(db, { id: null, date, type, ingredients: [ingredient] });
-    setAjoutRapide(false);
-    await recharger();
+    revenirALaListe();
   }
 
   const total = additionner(repas.flatMap((r) => r.ingredients));
@@ -207,7 +221,11 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
       </Carte>
 
       {ajoutRapide && (
-        <AjoutRapide onAjouter={ajouterVite} onAnnuler={() => setAjoutRapide(false)} />
+        <AjoutRapide
+          jour={joursEnArriere > 0 ? ecrireDate(date) : undefined}
+          onAjouter={ajouterVite}
+          onAnnuler={annuler}
+        />
       )}
 
       {idees.length > 0 && (
@@ -269,7 +287,11 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
         texte="Voir le jour d'avant"
         icone="chevron-left"
         style="texte"
-        onPress={() => setJoursEnArriere(joursEnArriere + 1)}
+        onPress={() => {
+          // Ce jour-là, je l'ai choisi exprès : annuler ne m'en chasse plus
+          partiEnPleineSaisie.current = false;
+          setJoursEnArriere(joursEnArriere + 1);
+        }}
       />
     </Ecran>
   );

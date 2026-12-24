@@ -12,13 +12,15 @@ import { ChampTexte } from './ChampTexte';
 import { GrosBouton } from './GrosBouton';
 
 type Props = {
+  // Écrit en haut de la carte quand ce n'est pas aujourd'hui, pour savoir qui on remplit
+  jour?: string;
   onAjouter: (ingredient: Ingredient) => void;
   onAnnuler: () => void;
 };
 
 // Juste un nom et des calories. Pour le kebab dont personne ne connaît la recette,
 // et surtout pas celui qui le vend.
-export function AjoutRapide({ onAjouter, onAnnuler }: Props) {
+export function AjoutRapide({ jour, onAjouter, onAnnuler }: Props) {
   const db = useSQLiteContext();
   const [nom, setNom] = useState('');
   const [kcal, setKcal] = useState('');
@@ -48,7 +50,7 @@ export function AjoutRapide({ onAjouter, onAnnuler }: Props) {
   }
 
   return (
-    <Carte titre="Ajout rapide" icone="lightning-bolt" enAvant>
+    <Carte titre="Ajout rapide" icone="lightning-bolt" aDroite={jour} enAvant>
       <ChampTexte nom="Plat ou aliment" saisie={nom} onChange={setNom} />
       <ChampTexte nom="Calories (kcal)" saisie={kcal} onChange={setKcal} chiffres />
       <ChampTexte nom="Protéines (g, facultatif)" saisie={proteines} onChange={setProteines} chiffres />

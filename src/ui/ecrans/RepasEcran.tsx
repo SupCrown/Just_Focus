@@ -43,9 +43,10 @@ type Props = {
   dejaMange: Bilan;
   objectif: Bilan;
   onFini: () => void;
+  onAnnuler: () => void;
 };
 
-export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
+export function RepasEcran({ depart, dejaMange, objectif, onFini, onAnnuler }: Props) {
   const db = useSQLiteContext();
   const [aliments, setAliments] = useState<Aliment[]>([]);
   const [type, setType] = useState(depart.type);
@@ -62,8 +63,8 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
 
   const revenir = useCallback(() => {
     if (creation) setCreation(null);
-    else onFini();
-  }, [creation, onFini]);
+    else onAnnuler();
+  }, [creation, onAnnuler]);
 
   useBoutonRetour(revenir);
 
@@ -259,7 +260,7 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
       {favoriRange && <Text style={[textes.discret, styles.info]}>C'est dans tes favoris.</Text>}
 
       {depart.id !== null && <BoutonDanger texte="Supprimer le repas" onConfirmer={supprimer} />}
-      {!enMain && <GrosBouton texte="Annuler" style="texte" onPress={onFini} />}
+      {!enMain && <GrosBouton texte="Annuler" style="texte" onPress={onAnnuler} />}
     </Ecran>
   );
 }
