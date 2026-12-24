@@ -17,9 +17,15 @@ describe('modèles d’OpenRouter', () => {
         id: 'marque/cerveau',
         nom: 'Marque: Cerveau',
         effort: true,
+        effortMoyen: true,
         prix: 'environ 1 $ les 100 messages',
       },
     ]);
+  });
+
+  test('tout doux ou à fond, mais rien au milieu', () => {
+    const entier = { ...bon, reasoning: { supported_efforts: ['max', 'high', 'low'] } };
+    expect(garderLesBons([entier])[0]).toMatchObject({ effort: true, effortMoyen: false });
   });
 
   test('jette les autres', () => {

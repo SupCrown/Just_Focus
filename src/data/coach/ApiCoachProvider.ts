@@ -16,7 +16,8 @@ import { FileCoachProvider } from './FileCoachProvider';
 const ADRESSE_OPENROUTER = 'https://openrouter.ai/api';
 // Le nombre d'allers-retours avec ses outils avant qu'on lui dise stop
 const MAX_ALLERS_RETOURS = 6;
-const UNE_MINUTE_ET_DEMIE = 90_000;
+// Certains modèles prennent leur temps. Ceux qui dépassent, on les laisse à leur méditation.
+const DEUX_MINUTES = 120_000;
 
 export type Reponse = { texte: string; changements: string[] };
 
@@ -122,7 +123,9 @@ export class ApiCoachProvider extends FileCoachProvider {
   }
 
   private effort(niveau: 'low' | 'medium') {
-    return this.reglages.modele.effort ? { output_config: { effort: niveau } } : {};
+    const { effort, effortMoyen = true } = this.reglages.modele;
+    if (!effort) return {};
+    return { output_config: { effort: effortMoyen ? niveau : ('low' as const) } };
   }
 }
 
@@ -131,7 +134,7 @@ function brancher(cle: string): Anthropic {
     apiKey: cle,
     // null = l'adresse habituelle
     baseURL: estOpenRouter(cle) ? ADRESSE_OPENROUTER : null,
-    timeout: UNE_MINUTE_ET_DEMIE,
+    timeout: DEUX_MINUTES,
     maxRetries: 1,
   });
 }
@@ -183,7 +186,10 @@ export function expliquerErreur(erreur: unknown): string {
   if (erreur instanceof Anthropic.RateLimitError) {
     return 'Trop de demandes. Attends une minute (les modèles gratuits ont aussi une limite par jour).';
   }
-  // Celle-ci doit rester avant APIError, elle en fait partie
+  // Ces deux-là doivent rester dans cet ordre et avant APIError : chacune fait partie de la suivante
+  if (erreur instanceof Anthropic.APIConnectionTimeoutError) {
+    return 'Le modèle met trop de temps à répondre. Réessaie, ou choisis-en un plus rapide.';
+  }
   if (erreur instanceof Anthropic.APIConnectionError) {
     return 'Pas de connexion. Le coach a besoin d’internet, lui.';
   }

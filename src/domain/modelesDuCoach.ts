@@ -36,7 +36,8 @@ export function garderLesBons(liste: ModeleOpenRouter[]): Modele[] {
       return {
         id: m.id,
         nom: m.name,
-        effort: efforts.includes('low') && efforts.includes('medium'),
+        effort: efforts.includes('low'),
+        effortMoyen: efforts.includes('medium'),
         prix: estimerPrix(Number(m.pricing.prompt), Number(m.pricing.completion)),
       };
     });

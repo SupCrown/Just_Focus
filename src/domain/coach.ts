@@ -46,6 +46,8 @@ export type Modele = {
   nom: string;
   // Certains vieux modèles ne savent pas régler leur effort, et ils se vexent si on demande
   effort: boolean;
+  // false = il ne connaît que "doucement" ou "à fond", rien entre les deux. Je connais des gens comme ça.
+  effortMoyen?: boolean;
   // Une estimation, seulement pour ceux d'OpenRouter
   prix?: string;
 };

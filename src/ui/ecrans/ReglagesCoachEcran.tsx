@@ -52,7 +52,9 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
   }, [db]);
 
   // Demande la liste des modèles. Si ça marche, c'est que la clé est bonne.
+  // Pendant ce temps on ne touche à rien d'autre, sinon la réponse écraserait ce que je viens de choisir.
   async function verifier(cleAEssayer: string) {
+    if (occupe) return;
     setMessage('');
     setOccupe(true);
     try {
@@ -85,12 +87,15 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
   }
 
   async function choisirModele(choisi: Modele) {
+    if (occupe) return;
+    setMessage('');
     setModele(choisi);
     setModeles([]);
     await ecrireReglagesCoach(db, { modele: choisi, acces });
   }
 
   async function changerAcces(nouveaux: Acces[]) {
+    if (occupe) return;
     setAcces(nouveaux);
     if (modele) await ecrireReglagesCoach(db, { modele, acces: nouveaux });
   }
@@ -107,6 +112,8 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
 
   const toutEstCoche = acces.length === ACCES.length;
   const trouves = chercherModeles(modeles, recherche);
+  const service = chezOpenRouter ? 'OpenRouter' : 'Anthropic';
+  const destinataire = branche ? service : 'le service de ta clé';
 
   return (
     <Ecran titre="Coach IA" surTitre={branche ? 'Branché' : 'Pas encore branché'}>
@@ -147,7 +154,7 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
             <>
               {modeles.length > MAX_AFFICHES && (
                 <ChampTexte
-                  nom="Chercher un nom, ou « gratuit »"
+                  nom={chezOpenRouter ? 'Chercher un nom, ou « gratuit »' : 'Chercher un nom'}
                   saisie={recherche}
                   onChange={setRecherche}
                 />
@@ -164,14 +171,14 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
               {trouves.length === 0 && <Text style={textes.courant}>Aucun modèle à ce nom.</Text>}
               {trouves.length > MAX_AFFICHES && (
                 <Text style={[textes.discret, styles.texte]}>
-                  Et {trouves.length - MAX_AFFICHES} autres. Les plus utilisés sont en premier.
+                  Et {trouves.length - MAX_AFFICHES} de plus. Écris un nom pour les trouver.
                 </Text>
               )}
             </>
           )}
           <Text style={[textes.discret, styles.texte]}>
             {chezOpenRouter
-              ? 'Les prix sont une estimation à la louche. Un petit modèle gratuit répond, mais il se trompe plus souvent quand il change un programme.'
+              ? 'Les prix sont une estimation à la louche. Un petit modèle gratuit peut se tromper plus souvent, surtout pour changer un programme.'
               : 'En gros : Haiku coûte le moins cher, Sonnet est au milieu, Opus réfléchit le mieux.'}
           </Text>
         </Carte>
@@ -179,15 +186,15 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
 
       <Carte titre="Ce qu'il peut voir" icone="eye-outline">
         <Text style={[textes.discret, styles.texte]}>
-          Seul ce qui est coché part chez {chezOpenRouter ? 'OpenRouter' : 'Anthropic'}, quand tu lui
-          parles ou après ton check-in. Ton message, lui, part toujours en entier. Sans accès au
-          programme, il ne peut rien modifier.
+          Seul ce qui est coché part chez {destinataire}, quand tu lui parles ou après ton check-in.
+          Ton message, lui, part toujours en entier. Sans accès au programme, il ne peut rien
+          modifier.
         </Text>
-        {chezOpenRouter && (
+        {(chezOpenRouter || !branche) && (
           <Text style={[textes.discret, styles.texte]}>
-            OpenRouter transmet ensuite à l'entreprise qui fait tourner le modèle. Certaines, surtout
-            pour les gratuits, peuvent garder ce qu'elles reçoivent pour entraîner leurs modèles. Ça
-            s'interdit sur openrouter.ai/settings/privacy.
+            OpenRouter transmet ensuite à l'entreprise qui fait tourner le modèle. Certaines peuvent
+            garder ce qu'elles reçoivent pour entraîner leurs modèles. Ça s'interdit sur
+            openrouter.ai/settings/privacy.
           </Text>
         )}
         <GrosBouton
@@ -209,7 +216,7 @@ export function ReglagesCoachEcran({ onFini }: { onFini: () => void }) {
         ))}
       </Carte>
 
-      {branche && <BoutonDanger texte="Débrancher et effacer la clé" onConfirmer={debrancher} />}
+      {branche && !occupe && <BoutonDanger texte="Débrancher et effacer la clé" onConfirmer={debrancher} />}
       <GrosBouton texte="Retour" icone="chevron-left" style="gris" onPress={onFini} />
     </Ecran>
   );
