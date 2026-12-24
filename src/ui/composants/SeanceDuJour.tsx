@@ -9,6 +9,7 @@ import { ajouterJours } from '../../domain/dates';
 import { JourPrevu } from '../../domain/formats';
 import { compterSeries, estimerMinutes } from '../../domain/seance';
 import { compter, resumerExercice } from '../../domain/textes';
+import { useSante } from '../SanteProvider';
 import { textes } from '../theme';
 import { AfficheSeance } from './AfficheSeance';
 import { CartePliable } from './CartePliable';
@@ -40,19 +41,20 @@ export function SeanceDuJour({ date, jour, onCommencer }: Props) {
   const [temps, setTemps] = useState(0);
   const [forme, setForme] = useState('bien');
   const [conseil, setConseil] = useState('');
+  const { recu } = useSante();
 
   useEffect(() => {
     async function prendreDesNouvelles() {
-      // Le check-in se fait le soir : le matin, le dernier connu est celui d'hier
+      // Le check-in se fait le soir : le matin, le dernier connu est celui d'hier.
+      // Le sommeil, lui, arrive de la montre dès le réveil. Donc chacun son tour.
       const duJour = await lireCheckIn(db, date);
-      const { sommeil_h, energie } =
-        duJour.energie === null && duJour.sommeil_h === null
-          ? await lireCheckIn(db, ajouterJours(date, -1))
-          : duJour;
-      setConseil(conseilDeForme(sommeil_h, energie, await trouverDerniereDouleur(db)));
+      const hier = await lireCheckIn(db, ajouterJours(date, -1));
+      const sommeil = duJour.sommeil_h ?? hier.sommeil_h;
+      const energie = duJour.energie ?? hier.energie;
+      setConseil(conseilDeForme(sommeil, energie, await trouverDerniereDouleur(db)));
     }
     prendreDesNouvelles();
-  }, [db, date]);
+  }, [db, date, recu]);
 
   const allegee = forme === 'a plat';
   const enForme = allegee ? alleger(jour) : jour;

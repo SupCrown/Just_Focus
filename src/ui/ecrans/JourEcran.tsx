@@ -4,7 +4,12 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 
-import { Journee, lireJournee, modifierJournee } from '../../data/journees';
+import {
+  Journee,
+  lireDatesDesCheckIns,
+  lireJournee,
+  modifierJournee,
+} from '../../data/journees';
 import { lireJours } from '../../data/jours';
 import { trouverPlan } from '../../data/plans';
 import { lireObjectif } from '../../data/reglages';
@@ -106,13 +111,20 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
   const ecart = joursEntre(date, maintenant);
   const passe = ecart > 0;
 
+  // L'écran d'abord, la base ensuite. Dans l'autre sens, les chiffres tapés vite disparaissent.
   async function changerSuivi(champ: keyof Journee, valeur: number | null) {
+    setContenu((avant) => avant && { ...avant, journee: { ...avant.journee, [champ]: valeur } });
     await modifierJournee(db, date, champ, valeur);
-    await recharger();
+    const [resume] = await lireJours(db, date, date);
+    setContenu((avant) => avant && { ...avant, resume });
   }
 
   async function apresCheckIn() {
-    if (passe && contenu && !contenu.resume.checkIn) await compterUnDePlus(db, 'rattrapages');
+    // Enregistrer un formulaire vide ne compte pas. Je le sais, j'ai essayé.
+    const fait = (await lireDatesDesCheckIns(db, date, date)).length > 0;
+    if (passe && fait && contenu && !contenu.resume.checkIn) {
+      await compterUnDePlus(db, 'rattrapages');
+    }
     await recharger();
     await ecrire();
   }

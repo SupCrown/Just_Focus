@@ -30,7 +30,8 @@ export function CarteCheckIn({ date, enRetard = false, onEnregistre }: Props) {
   useEffect(() => {
     lireCheckIn(db, date).then((checkIn) => {
       setFait(checkIn);
-      setOuverte(enRetard && checkIn.energie === null && checkIn.moral === null);
+      const vide = checkIn.energie === null && checkIn.moral === null && checkIn.note === '';
+      setOuverte(enRetard && vide);
     });
   }, [db, date, enRetard]);
 
@@ -79,8 +80,10 @@ type FormulaireProps = {
 };
 
 function Formulaire({ depart, enRetard, onEnregistrer }: FormulaireProps) {
-  // Vide au départ, pas de "8 h" par défaut : je veux mes vraies nuits, même les nulles
-  const [sommeil, setSommeil] = useState(enSaisie(depart.sommeil_h));
+  // Vide au départ, pas de "8 h" par défaut : je veux mes vraies nuits, même les nulles.
+  // null = pas encore touché : si la montre arrive entre-temps, son chiffre s'affiche.
+  const [saisi, setSaisi] = useState<string | null>(null);
+  const sommeil = saisi ?? enSaisie(depart.sommeil_h);
   const [energie, setEnergie] = useState(depart.energie);
   const [moral, setMoral] = useState(depart.moral);
   const [note, setNote] = useState(depart.note);
@@ -94,7 +97,7 @@ function Formulaire({ depart, enRetard, onEnregistrer }: FormulaireProps) {
       <ChampTexte
         nom={enRetard ? 'Sommeil de la nuit d’avant (heures)' : 'Sommeil de la nuit dernière (heures)'}
         saisie={sommeil}
-        onChange={setSommeil}
+        onChange={setSaisi}
         chiffres
       />
       <Text style={[textes.discret, styles.question]}>Énergie (1 = à plat, 5 = au top)</Text>

@@ -15,6 +15,7 @@ import {
   quantiteDeBase,
   servir,
 } from '../../domain/bouffe';
+import { ecrireDate } from '../../domain/dates';
 import { TYPES_DE_REPAS } from '../../domain/formats';
 import { ecrireKcal, ecrirePortion } from '../../domain/textes';
 import { AjoutRapide } from '../composants/AjoutRapide';
@@ -141,7 +142,10 @@ export function RepasEcran({ depart, dejaMange, objectif, onFini }: Props) {
   }
 
   return (
-    <Ecran titre={depart.id === null ? 'Nouveau repas' : 'Modifier le repas'}>
+    <Ecran
+      titre={depart.id === null ? 'Nouveau repas' : 'Modifier le repas'}
+      surTitre={ecrireDate(depart.date)}
+    >
       <Choix
         options={TYPES_DE_REPAS.map((valeur) => ({ valeur, nom: NOMS_DES_REPAS[valeur] }))}
         choisi={type}

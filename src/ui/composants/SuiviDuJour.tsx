@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Journee } from '../../data/journees';
@@ -107,6 +108,15 @@ type ChiffreProps = {
 };
 
 function TuileChiffre({ nom, icone, valeur, onChange }: ChiffreProps) {
+  // Pendant que je tape, la case n'écoute que moi. La montre attendra son tour.
+  const [saisie, setSaisie] = useState<string | null>(null);
+
+  function taper(texte: string) {
+    const chiffres = texte.replace(/\D/g, '');
+    setSaisie(chiffres);
+    onChange(lireEntier(chiffres));
+  }
+
   return (
     <View style={styles.tuile}>
       <View style={styles.entete}>
@@ -121,8 +131,9 @@ function TuileChiffre({ nom, icone, valeur, onChange }: ChiffreProps) {
         selectionColor={couleurs.jauneQuiPique}
         placeholder="0"
         placeholderTextColor={couleurs.bordure}
-        value={valeur === null ? '' : String(valeur)}
-        onChangeText={(saisie) => onChange(lireEntier(saisie))}
+        value={saisie ?? (valeur === null ? '' : String(valeur))}
+        onChangeText={taper}
+        onBlur={() => setSaisie(null)}
       />
     </View>
   );

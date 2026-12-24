@@ -1,7 +1,7 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lireAliments } from '../../data/aliments';
@@ -47,12 +47,8 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   // Nouveau jour, nouvelle assiette
   useEffect(() => setJoursEnArriere(0), [vraieDate]);
 
-  // On arrive depuis le bilan d'un jour passé : on ouvre directement ce jour-là
-  const demande = route.params;
-  useEffect(() => {
-    if (demande) setJoursEnArriere(joursEntre(demande.date, vraieDate));
-    // Sans vraieDate dans la liste, exprès : sinon demain matin il rouvre encore ce vieux jour
-  }, [demande]);
+  // En partant, on revient à aujourd'hui. Sinon le dîner de ce soir finit dans l'assiette de lundi.
+  useFocusEffect(useCallback(() => () => setJoursEnArriere(0), []));
 
   const [repas, setRepas] = useState<Repas[]>([]);
   const [repasDHier, setRepasDHier] = useState<Repas[]>([]);
@@ -64,12 +60,33 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   const [creerAliment, setCreerAliment] = useState(false);
   const [ajoutRapide, setAjoutRapide] = useState(false);
 
+  // On arrive depuis le bilan d'un jour passé : on ouvre directement ce jour-là
+  const demande = route.params;
+  useEffect(() => {
+    if (!demande) return;
+    setJoursEnArriere(joursEntre(demande.date, vraieDate));
+    // Un repas resté ouvert irait se ranger au mauvais jour
+    setRepasOuvert((avant) => (avant?.date === demande.date ? avant : null));
+    setVoirAliments(false);
+    setCreerAliment(false);
+    // Sans vraieDate dans la liste, exprès : sinon demain matin il rouvre encore ce vieux jour
+  }, [demande]);
+
+  // Quand on change de jour, deux lectures peuvent se croiser : seule la dernière a raison
+  const dateVoulue = useRef(date);
+
   const recharger = useCallback(async () => {
+    dateVoulue.current = date;
     const hier = ajouterJours(date, -1);
     const plan = await trouverPlan(db, date);
-    if (plan) setObjectif(await lireObjectif(db, plan));
-    setRepas(dansLOrdre(await lireRepas(db, date, date)));
-    setRepasDHier(await lireRepas(db, hier, hier));
+    const sonObjectif = plan && (await lireObjectif(db, plan));
+    const sesRepas = await lireRepas(db, date, date);
+    const ceuxDHier = await lireRepas(db, hier, hier);
+    if (dateVoulue.current !== date) return;
+
+    if (sonObjectif) setObjectif(sonObjectif);
+    setRepas(dansLOrdre(sesRepas));
+    setRepasDHier(ceuxDHier);
     setFavoris(await lireFavoris(db));
     setAliments(await lireAliments(db));
   }, [db, date]);
