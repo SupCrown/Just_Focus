@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Journee } from '../../data/journees';
 import { ecrireQuantite, lireEntier } from '../../domain/textes';
@@ -110,6 +110,12 @@ type ChiffreProps = {
 function TuileChiffre({ nom, icone, valeur, onChange }: ChiffreProps) {
   // Pendant que je tape, la case n'écoute que moi. La montre attendra son tour.
   const [saisie, setSaisie] = useState<string | null>(null);
+
+  // Fermer le clavier avec le geste retour, Android n'appelle pas ça "quitter la case". Moi si.
+  useEffect(() => {
+    const oreille = Keyboard.addListener('keyboardDidHide', () => setSaisie(null));
+    return () => oreille.remove();
+  }, []);
 
   function taper(texte: string) {
     const chiffres = texte.replace(/\D/g, '');

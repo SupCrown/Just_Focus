@@ -268,7 +268,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
         </View>
       </Carte>
 
-      <SuiviDuJour journee={journee} onChange={changerSuivi} />
+      <SuiviDuJour key={date} journee={journee} onChange={changerSuivi} />
       <CartePoids date={date} />
       <CarteCheckIn date={date} onEnregistre={apresCheckIn} />
     </Ecran>

@@ -2,7 +2,7 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lireAliments } from '../../data/aliments';
 import { Favori, lireFavoris } from '../../data/favoris';
@@ -47,9 +47,6 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   // Nouveau jour, nouvelle assiette
   useEffect(() => setJoursEnArriere(0), [vraieDate]);
 
-  // En partant, on revient à aujourd'hui. Sinon le dîner de ce soir finit dans l'assiette de lundi.
-  useFocusEffect(useCallback(() => () => setJoursEnArriere(0), []));
-
   const [repas, setRepas] = useState<Repas[]>([]);
   const [repasDHier, setRepasDHier] = useState<Repas[]>([]);
   const [favoris, setFavoris] = useState<Favori[]>([]);
@@ -60,15 +57,42 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   const [creerAliment, setCreerAliment] = useState(false);
   const [ajoutRapide, setAjoutRapide] = useState(false);
 
+  // Un repas est en train d'être noté : interdit de changer de jour dans son dos
+  const saisieEnCours = useRef(false);
+  saisieEnCours.current = ajoutRapide || repasOuvert !== null;
+
+  // En partant, on revient à aujourd'hui. Sinon le dîner de ce soir finit dans l'assiette de lundi.
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        if (!saisieEnCours.current) setJoursEnArriere(0);
+      };
+    }, [])
+  );
+
   // On arrive depuis le bilan d'un jour passé : on ouvre directement ce jour-là
   const demande = route.params;
   useEffect(() => {
     if (!demande) return;
-    setJoursEnArriere(joursEntre(demande.date, vraieDate));
-    // Un repas resté ouvert irait se ranger au mauvais jour
-    setRepasOuvert((avant) => (avant?.date === demande.date ? avant : null));
-    setVoirAliments(false);
-    setCreerAliment(false);
+    const memeJour = (repasOuvert?.date ?? date) === demande.date;
+
+    function ouvrirCeJour(jour: string) {
+      setJoursEnArriere(joursEntre(jour, vraieDate));
+      setVoirAliments(false);
+      setCreerAliment(false);
+      if (memeJour) return;
+      setRepasOuvert(null);
+      setAjoutRapide(false);
+    }
+
+    if (memeJour || !saisieEnCours.current) {
+      ouvrirCeJour(demande.date);
+    } else {
+      Alert.alert('Repas pas validé', 'Un repas d’un autre jour est resté ouvert. On le jette ?', [
+        { text: 'Le garder', style: 'cancel' },
+        { text: 'Le jeter', style: 'destructive', onPress: () => ouvrirCeJour(demande.date) },
+      ]);
+    }
     // Sans vraieDate dans la liste, exprès : sinon demain matin il rouvre encore ce vieux jour
   }, [demande]);
 
@@ -78,7 +102,8 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
   const recharger = useCallback(async () => {
     dateVoulue.current = date;
     const hier = ajouterJours(date, -1);
-    const plan = await trouverPlan(db, date);
+    // Avant mon tout premier programme, il n'y a pas d'objectif : on prend celui d'aujourd'hui
+    const plan = (await trouverPlan(db, date)) ?? (await trouverPlan(db, vraieDate));
     const sonObjectif = plan && (await lireObjectif(db, plan));
     const sesRepas = await lireRepas(db, date, date);
     const ceuxDHier = await lireRepas(db, hier, hier);
@@ -89,7 +114,7 @@ export function BouffeEcran({ route }: BottomTabScreenProps<ListeOnglets, 'Bouff
     setRepasDHier(ceuxDHier);
     setFavoris(await lireFavoris(db));
     setAliments(await lireAliments(db));
-  }, [db, date]);
+  }, [db, date, vraieDate]);
 
   useFocusEffect(
     useCallback(() => {
