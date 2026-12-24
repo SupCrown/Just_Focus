@@ -238,9 +238,12 @@ export async function trouverDernierCommentaire(
   seanceId: number
 ): Promise<string> {
   const ligne = await db.getFirstAsync<{ commentaire: string }>(
-    `SELECT commentaire FROM exercices
-     WHERE nom = ? AND seance_id != ? AND commentaire != ''
-     ORDER BY id DESC LIMIT 1`,
+    `SELECT exercices.commentaire AS commentaire
+     FROM exercices
+     JOIN seances ON seances.id = exercices.seance_id
+     WHERE exercices.nom = ? AND exercices.commentaire != ''
+       AND (seances.date, seances.id) < (SELECT date, id FROM seances WHERE id = ?)
+     ORDER BY seances.date DESC, exercices.id DESC LIMIT 1`,
     nomExo,
     seanceId
   );

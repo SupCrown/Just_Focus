@@ -282,9 +282,11 @@ export async function rangerMesures(
   const changees = (Object.keys(mesures) as CleSante[]).filter((c) => mesures[c] !== avant[c]);
 
   // Il y avait un chiffre, et maintenant zéro : je l'ai effacé dans Health Connect.
-  // Mais si tout est à zéro, c'est juste un téléphone neuf, et on ne touche à rien.
-  const toutEstVide = Object.keys(mesures).length === 0;
-  const effacees = (Object.keys(avant) as CleSante[]).filter((c) => !toutEstVide && brutes[c] === 0);
+  // Sauf si tout est à zéro, ou si le chiffre vient d'une sauvegarde : là, c'est juste
+  // un téléphone neuf qui n'a jamais vu cette nuit-là, et on ne touche à rien.
+  const restauree = await lireReglage(db, 'sante-restauree', '');
+  const onGardeTout = Object.keys(mesures).length === 0 || date <= restauree;
+  const effacees = (Object.keys(avant) as CleSante[]).filter((c) => !onGardeTout && brutes[c] === 0);
 
   // Même sans changement : j'ai pu vider la case pour redonner la parole à la montre
   const pasRecopies = await recopier(db, date, 'pas', mesures.pas, avant.pas);

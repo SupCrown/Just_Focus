@@ -1,6 +1,7 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import { aujourdhui } from '../domain/dates';
+import { ecrireReglage } from './reglages';
 
 // Toutes les tables. Si j'en ajoute une un jour et que je l'oublie ici,
 // je m'en rendrai compte le jour où je casserai mon téléphone. Donc : NE PAS OUBLIER.
@@ -105,5 +106,8 @@ export async function toutRestaurer(db: SQLiteDatabase, sauvegarde: Sauvegarde) 
         );
       }
     }
+
+    // Pour la montre : les chiffres d'avant viennent peut-être d'un autre téléphone (voir sante.ts)
+    await ecrireReglage(db, 'sante-restauree', aujourdhui());
   });
 }
