@@ -247,6 +247,16 @@ export async function lireNiveauxGagnes(db: SQLiteDatabase): Promise<Record<stri
   return Object.fromEntries(lignes.map((l) => [l.cle, l.niveau]));
 }
 
+// L'or et le platine sont devenus bien plus durs. Ceux d'avant repassent à l'argent,
+// et verifierBadges rend aussitôt ceux qui sont encore mérités. Désolé, moi du passé.
+export async function remettreLOrEnJeu(db: SQLiteDatabase) {
+  await db.execAsync(`
+    INSERT OR IGNORE INTO badges (cle, niveau, date)
+      SELECT cle, 2, MIN(date) FROM badges WHERE niveau > 2 GROUP BY cle;
+    DELETE FROM badges WHERE niveau > 2;
+  `);
+}
+
 // Regarde si des paliers viennent de tomber. Un badge gagné l'est pour toujours,
 // même si je perds ma série de semaines. Surtout si je perds ma série de semaines.
 export async function verifierBadges(db: SQLiteDatabase): Promise<BadgeGagne[]> {

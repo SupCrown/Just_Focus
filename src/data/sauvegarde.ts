@@ -2,6 +2,7 @@ import { SQLiteDatabase } from 'expo-sqlite';
 
 import { aujourdhui } from '../domain/dates';
 import { ecrireReglage } from './reglages';
+import { remettreLOrEnJeu } from './succes';
 
 // Toutes les tables. Si j'en ajoute une un jour et que je l'oublie ici,
 // je m'en rendrai compte le jour où je casserai mon téléphone. Donc : NE PAS OUBLIER.
@@ -106,6 +107,9 @@ export async function toutRestaurer(db: SQLiteDatabase, sauvegarde: Sauvegarde) 
         );
       }
     }
+
+    // Les badges d'avant la version 14 ont été gagnés avec les anciennes règles, bien trop gentilles
+    if (sauvegarde.version < 14) await remettreLOrEnJeu(db);
 
     // Pour la montre : les chiffres d'avant viennent peut-être d'un autre téléphone (voir sante.ts)
     await ecrireReglage(db, 'sante-restauree', aujourdhui());

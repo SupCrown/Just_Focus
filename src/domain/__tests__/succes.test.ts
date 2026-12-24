@@ -1,6 +1,7 @@
 import glyphes from '@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json';
 
 import { avancement, BADGES, ecrireBut, niveauAtteint } from '../badges';
+import { CATALOGUE } from '../catalogue';
 import { ajouterJours, joursEntre } from '../dates';
 import { ecrireMotDuSoir, Journal } from '../motDuSoir';
 import { joursDeQuete, queteDuJour, QUETES } from '../quetes';
@@ -15,6 +16,24 @@ describe('badges', () => {
     expect(new Set(BADGES.map((b) => b.cle)).size).toBe(BADGES.length);
   });
 
+  test('l’or est loin de l’argent, et le platine loin de l’or', () => {
+    // Ceux-là ne se comptent pas à l'infini : une charge, une seule nuit, 4 fêtes par an...
+    const aPart = [
+      ...['squat', 'couche', 'souleve', 'exos', 'semaines', 'retour', 'anciennete', 'favoris'],
+      ...['grandeMarche', 'collection', 'centurion', 'squatteur', 'noel', 'vendredi13', 'dormeur'],
+    ];
+    for (const { cle, paliers } of BADGES.filter((b) => !aPart.includes(b.cle))) {
+      const [, argent, or, platine] = paliers;
+      expect([cle, or >= argent * 5, platine >= or * 3]).toEqual([cle, true, true]);
+    }
+  });
+
+  test('le platine reste possible', () => {
+    const platine = (cle: string) => BADGES.find((b) => b.cle === cle)!.paliers[3];
+    expect(platine('collection')).toBeLessThanOrEqual(BADGES.length);
+    expect(platine('exos')).toBeLessThanOrEqual(CATALOGUE.length);
+  });
+
   test('un seul, pas de "s"', () => {
     const chat = BADGES.find((b) => b.cle === 'vendredi13')!;
     expect(ecrireBut(chat, 1)).toBe('1 séance un vendredi 13');
@@ -26,7 +45,7 @@ describe('badges', () => {
 
   test('du bronze au platine', () => {
     const [habitue] = BADGES;
-    const niveaux = [0, 4, 5, 25, 100, 299, 300].map((n) => niveauAtteint(habitue, { seances: n }));
+    const niveaux = [0, 4, 5, 25, 150, 499, 500].map((n) => niveauAtteint(habitue, { seances: n }));
     expect(niveaux).toEqual([0, 0, 1, 2, 3, 3, 4]);
   });
 

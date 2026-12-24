@@ -13,7 +13,7 @@ Tout reste sur le téléphone : pas de compte, pas de serveur, pas de pub, pas d
 - **Bouffe** : les repas, les favoris, l'ajout rapide (un nom, des calories, fini), « comme la veille » et des idées quand il manque des protéines
 - **Stats** : la semaine en chiffres, un journal qui raconte mes exploits, un bingo, le podium, la carte des muscles, une enquête (est-ce que je m'entraîne mieux quand je dors ?), un calendrier et une capsule temporelle
 - **Tribunal** : une séance prévue et pas faite ? Il faut plaider. Le juge est assez sympa.
-- **Succès** : 62 badges en bronze, argent, or et platine, et deux quêtes surprises par semaine
+- **Succès** : 62 badges. Bronze et argent viennent vite, l'or se compte en mois, le platine en années. Et deux quêtes surprises par semaine
 - **Réglages** : les objectifs, les rappels, la montre, l'export, l'import et la sauvegarde complète
 
 ## Lancer l'app sur son téléphone
