@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { calculerStats, lireNiveauxGagnes } from '../../data/succes';
-import { avancement, Badge, BADGES, NIVEAUX, Stats } from '../../domain/badges';
+import { avancement, Badge, BADGES, ecrireBut, NIVEAUX, Stats } from '../../domain/badges';
 import { ecrireNombre } from '../../domain/textes';
 import { BarreBlocs } from '../composants/BarreBlocs';
 import { Carte } from '../composants/Carte';
@@ -112,7 +112,7 @@ function DetailBadge({ badge, niveau, valeur }: { badge: Badge; niveau: number; 
       ) : (
         <>
           <Text style={textes.courant}>
-            {NIVEAUX[niveau]} : {badge.but.replace('{n}', ecrireNombre(prochain))}
+            {NIVEAUX[niveau]} : {ecrireBut(badge, prochain)}
           </Text>
           <Text style={[textes.discret, styles.compteur]}>
             {ecrireNombre(valeur)} / {ecrireNombre(prochain)}

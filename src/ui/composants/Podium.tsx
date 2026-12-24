@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ExerciceConnu } from '../../data/historique';
+import { ExoLourd } from '../../data/historique';
 import { ecrireKg } from '../../domain/textes';
 import { couleurs, metaux, polices, tailles, textes } from '../theme';
 import { Icone } from './Icone';
 
 type Props = {
-  exercices: ExerciceConnu[];
+  // Mes trois exos les plus lourds, dans l'ordre
+  exercices: ExoLourd[];
   onOuvrir: (nom: string) => void;
 };
 
@@ -17,21 +18,15 @@ const MARCHES = [
   { place: 3, hauteur: 64, couleur: metaux.bronze },
 ];
 
-// Mes trois exos les plus lourds
 export function Podium({ exercices, onOuvrir }: Props) {
-  const lesPlusLourds = exercices
-    .filter((exo) => exo.kg > 0)
-    .sort((a, b) => b.kg - a.kg)
-    .slice(0, 3);
-
-  if (lesPlusLourds.length < 3) {
+  if (exercices.length < 3) {
     return <Text style={textes.discret}>Le podium ouvre avec 3 exercices différents.</Text>;
   }
 
   return (
     <View style={styles.podium}>
       {MARCHES.map(({ place, hauteur, couleur }) => {
-        const exo = lesPlusLourds[place - 1];
+        const exo = exercices[place - 1];
         return (
           <Pressable
             key={place}

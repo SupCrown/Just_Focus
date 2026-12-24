@@ -5,7 +5,9 @@ import { StyleSheet, Text } from 'react-native';
 
 import {
   ExerciceConnu,
+  ExoLourd,
   lireExercicesConnus,
+  lireLesPlusLourds,
   lireTonnages,
   lireTonnageTotal,
   TonnageSemaine,
@@ -34,6 +36,7 @@ export function StatsForce({ aujourdhui, onOuvrirExo }: Props) {
   const [semaines, setSemaines] = useState<TonnageSemaine[]>([]);
   const [total, setTotal] = useState(0);
   const [exercices, setExercices] = useState<ExerciceConnu[]>([]);
+  const [lourds, setLourds] = useState<ExoLourd[]>([]);
   const [toutVoir, setToutVoir] = useState(false);
 
   useFocusEffect(
@@ -41,6 +44,7 @@ export function StatsForce({ aujourdhui, onOuvrirExo }: Props) {
       lireTonnages(db, aujourdhui, SEMAINES).then(setSemaines);
       lireTonnageTotal(db).then(setTotal);
       lireExercicesConnus(db).then(setExercices);
+      lireLesPlusLourds(db).then(setLourds);
     }, [db, aujourdhui])
   );
 
@@ -72,7 +76,7 @@ export function StatsForce({ aujourdhui, onOuvrirExo }: Props) {
       </Carte>
 
       <Carte titre="Le podium" icone="trophy" aDroite="Les plus lourds">
-        <Podium exercices={exercices} onOuvrir={onOuvrirExo} />
+        <Podium exercices={lourds} onOuvrir={onOuvrirExo} />
       </Carte>
 
       <Carte titre="Records" icone="arm-flex">

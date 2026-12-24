@@ -21,6 +21,22 @@ export async function lireExercicesConnus(db: SQLiteDatabase): Promise<ExerciceC
   );
 }
 
+export type ExoLourd = { nom: string; kg: number };
+
+// Les trois exos où j'ai mis le plus de poids, même pour une seule rep moche
+export async function lireLesPlusLourds(db: SQLiteDatabase): Promise<ExoLourd[]> {
+  return db.getAllAsync<ExoLourd>(
+    `SELECT exercices.nom AS nom, MAX(series.kg) AS kg
+     FROM exercices
+     JOIN seances ON seances.id = exercices.seance_id
+     JOIN series ON series.exercice_id = exercices.id
+     WHERE seances.finie = 1 AND series.kg > 0
+     GROUP BY exercices.nom
+     ORDER BY kg DESC
+     LIMIT 3`
+  );
+}
+
 export type PassageExercice = { id: number; date: string; commentaire: string; series: Serie[] };
 
 // Toutes les fois où j'ai fait un exercice, de la plus ancienne à la plus récente

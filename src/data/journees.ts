@@ -43,7 +43,7 @@ export async function modifierJournee(
 
 // Un check-in, c'est moi qui le remplis. Le sommeil écrit tout seul par la montre ne compte pas.
 export const CHECK_IN_FAIT = `(
-  energie IS NOT NULL OR moral IS NOT NULL OR (
+  energie IS NOT NULL OR moral IS NOT NULL OR note != '' OR (
     sommeil_h IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM sante
       WHERE sante.date = journees.date AND cle = 'sommeil' AND valeur = sommeil_h

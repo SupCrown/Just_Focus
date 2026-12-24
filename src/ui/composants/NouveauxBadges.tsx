@@ -1,7 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { BadgeGagne, NIVEAUX } from '../../domain/badges';
-import { ecrireNombre } from '../../domain/textes';
+import { BadgeGagne, ecrireBut, NIVEAUX } from '../../domain/badges';
 import { textes } from '../theme';
 import { Carte } from './Carte';
 import { Medaille } from './Medaille';
@@ -21,7 +20,7 @@ export function NouveauxBadges({ gagnes }: { gagnes: BadgeGagne[] }) {
           <View style={styles.noms}>
             <Text style={textes.titre}>{badge.nom}</Text>
             <Text style={textes.discret}>
-              {NIVEAUX[niveau - 1]} · {badge.but.replace('{n}', ecrireNombre(badge.paliers[niveau - 1]))}
+              {NIVEAUX[niveau - 1]} · {ecrireBut(badge, badge.paliers[niveau - 1])}
             </Text>
           </View>
         </View>

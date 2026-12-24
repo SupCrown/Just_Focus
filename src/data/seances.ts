@@ -99,15 +99,17 @@ export async function lireSeancesFinies(
 }
 
 // La même séance, la fois d'avant. C'est elle, le fantôme.
+// On trie par date et pas par id : une séance notée en retard a un grand id et une vieille date.
 export async function trouverFantome(db: SQLiteDatabase, seance: Seance): Promise<Seance | null> {
   // Un jour sans, on ne se bat contre personne
   if (seance.allegee) return null;
 
   const ligne = await db.getFirstAsync<{ id: number }>(
     `SELECT id FROM seances
-     WHERE finie = 1 AND allegee = 0 AND nom = ? AND id < ?
-     ORDER BY id DESC LIMIT 1`,
+     WHERE finie = 1 AND allegee = 0 AND nom = ? AND (date, id) < (?, ?)
+     ORDER BY date DESC, id DESC LIMIT 1`,
     seance.nom,
+    seance.date,
     seance.id
   );
   return ligne ? lireSeance(db, ligne.id) : null;
@@ -119,7 +121,9 @@ export async function trouverDouleurPrecedente(
   seanceId: number
 ): Promise<string | null> {
   const avant = await db.getFirstAsync<{ douleur: number; douleur_zone: string }>(
-    'SELECT douleur, douleur_zone FROM seances WHERE finie = 1 AND id < ? ORDER BY id DESC LIMIT 1',
+    `SELECT douleur, douleur_zone FROM seances
+     WHERE finie = 1 AND (date, id) < (SELECT date, id FROM seances WHERE id = ?)
+     ORDER BY date DESC, id DESC LIMIT 1`,
     seanceId
   );
   return avant?.douleur ? avant.douleur_zone : null;
@@ -128,7 +132,8 @@ export async function trouverDouleurPrecedente(
 // Celle de la toute dernière séance, ou null
 export async function trouverDerniereDouleur(db: SQLiteDatabase): Promise<string | null> {
   const derniere = await db.getFirstAsync<{ douleur: number; douleur_zone: string }>(
-    'SELECT douleur, douleur_zone FROM seances WHERE finie = 1 ORDER BY id DESC LIMIT 1'
+    `SELECT douleur, douleur_zone FROM seances
+     WHERE finie = 1 ORDER BY date DESC, id DESC LIMIT 1`
   );
   return derniere?.douleur ? derniere.douleur_zone : null;
 }
@@ -183,17 +188,25 @@ export async function enregistrerSerie(
 ): Promise<boolean> {
   // Le meilleur score d'avant, sans compter la série qu'on est en train de corriger.
   // "autres_seances" = combien de séries viennent d'un autre jour.
+  // Et rien d'après cette séance : quand je corrige lundi, jeudi n'a pas encore eu lieu.
   const avant = await db.getFirstAsync<{ meilleur: number; autres_seances: number }>(
     `SELECT MAX(series.kg * series.reps) AS meilleur,
             COUNT(CASE WHEN exercices.id != ? THEN 1 END) AS autres_seances
      FROM series
      JOIN exercices ON exercices.id = series.exercice_id
+     JOIN seances ON seances.id = exercices.seance_id
      WHERE exercices.nom = ?
-       AND NOT (series.exercice_id = ? AND series.numero = ?)`,
+       AND NOT (series.exercice_id = ? AND series.numero = ?)
+       AND seances.date <= (
+         SELECT la_mienne.date FROM seances AS la_mienne
+         JOIN exercices AS le_mien ON le_mien.seance_id = la_mienne.id
+         WHERE le_mien.id = ?
+       )`,
     exo.id,
     exo.nom,
     exo.id,
-    serie.numero
+    serie.numero,
+    exo.id
   );
 
   // Sans autre séance pour comparer, pas de record : battre ma série d'il y a 2 minutes, ça compte pas
@@ -283,11 +296,12 @@ export async function remplacerExercice(
 
 // ---------- Finir ----------
 
+// COALESCE : une séance corrigée après coup garde sa vraie heure de fin
 export async function terminerSeance(db: SQLiteDatabase, seanceId: number, fin: FinDeSeance) {
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `UPDATE seances
-       SET finie = 1, fin = ?, ressenti = ?, douleur = ?, douleur_zone = ?, douleur_note = ?
+       SET finie = 1, fin = COALESCE(fin, ?), ressenti = ?, douleur = ?, douleur_zone = ?, douleur_note = ?
        WHERE id = ?`,
       Date.now(),
       fin.ressenti,
@@ -307,9 +321,16 @@ export async function terminerSeance(db: SQLiteDatabase, seanceId: number, fin: 
   });
 }
 
-// Pour quand j'appuie sur "Terminer" avec le coude
+const COUP_DE_COUDE = 10 * 60_000; // 10 minutes
+
+// Pour quand j'appuie sur "Terminer" avec le coude, ou pour corriger une vieille séance.
+// Finie il y a 2 minutes = le coude : la séance continue, donc on oublie l'heure de fin.
 export async function rouvrirSeance(db: SQLiteDatabase, seanceId: number) {
-  await db.runAsync('UPDATE seances SET finie = 0 WHERE id = ?', seanceId);
+  await db.runAsync(
+    'UPDATE seances SET finie = 0, fin = CASE WHEN fin > ? THEN NULL ELSE fin END WHERE id = ?',
+    Date.now() - COUP_DE_COUDE,
+    seanceId
+  );
 }
 
 export async function supprimerSeance(db: SQLiteDatabase, seanceId: number) {

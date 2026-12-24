@@ -1,6 +1,7 @@
 import { Bilan } from './bouffe';
 import { JourResume, remplissage } from './jours';
 import { graine } from './hasard';
+import { compter } from './textes';
 
 // Le bingo de la semaine : 9 cases, une nouvelle grille chaque lundi, et elle se coche toute seule.
 // Comme à la maison de retraite, mais avec des squats.
@@ -82,5 +83,5 @@ export function annoncer(lignes: number, gagnees: number): string {
   if (gagnees === 9) return 'Carton plein. Il n’y a rien à gagner, mais quel panache.';
   if (lignes > 1) return `${lignes} lignes. Bingo, rebingo.`;
   if (lignes === 1) return 'Bingo ! Tu peux le crier, mais pas dans le bus.';
-  return `${gagnees} cases sur 9. Une ligne complète et c’est bingo.`;
+  return `${compter(gagnees, 'case')} sur 9. Une ligne complète et c’est bingo.`;
 }

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ajouterJours, ecrireDateAvecAnnee } from '../../domain/dates';
+import { ajouterJours, ecrireDateCourte } from '../../domain/dates';
 import { Une } from '../../domain/journal';
 
 const PAPIER = '#EFEBDD';
@@ -19,7 +19,7 @@ export function LaUne({ lundi, une }: Props) {
       <View style={styles.bandeau}>
         <Text style={styles.petit}>N° {une.numero}</Text>
         <Text style={styles.petit}>
-          Semaine du {ecrireDateAvecAnnee(lundi)} au {ajouterJours(lundi, 6).slice(8)}
+          Semaine du {ecrireDateCourte(lundi)} au {ecrireDateCourte(ajouterJours(lundi, 6))}
         </Text>
         <Text style={styles.petit}>0 €</Text>
       </View>

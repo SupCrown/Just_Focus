@@ -94,7 +94,8 @@ export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
     ),
     skyr: await compterAliment(db, ['skyr']),
     // SQLite ne sait pas que Œ et œ, c'est la même lettre. Moi non plus avant ce soir.
-    oeufs: await compterAliment(db, ['Œuf', 'œuf', 'oeuf']),
+    // Et dans "bœuf", il y a "œuf". Je ne dors plus. (le _ remplace n'importe quelle lettre)
+    oeufs: await compterAliment(db, ['Œuf', 'œuf', 'oeuf'], ['b_uf', 'boeuf']),
     poulet: await compterAliment(db, ['poulet']),
     pizza: await compterAliment(db, ['pizza']),
 
@@ -172,12 +173,17 @@ async function compterParMuscle(db: SQLiteDatabase) {
 }
 
 // Combien de fois un aliment a été mangé, d'après un bout de son nom
-async function compterAliment(db: SQLiteDatabase, morceaux: string[]): Promise<number> {
+async function compterAliment(
+  db: SQLiteDatabase,
+  morceaux: string[],
+  sauf: string[] = []
+): Promise<number> {
   const ligne = await db.getFirstAsync<{ n: number }>(
     `SELECT COUNT(*) AS n FROM ingredients
      WHERE repas_id IN (SELECT id FROM repas WHERE valide = 1)
-       AND (${morceaux.map(() => 'nom LIKE ?').join(' OR ')})`,
-    ...morceaux.map((morceau) => `%${morceau}%`)
+       AND (${morceaux.map(() => 'nom LIKE ?').join(' OR ')})
+       ${sauf.map(() => 'AND nom NOT LIKE ?').join(' ')}`,
+    ...[...morceaux, ...sauf].map((morceau) => `%${morceau}%`)
   );
   return ligne?.n ?? 0;
 }

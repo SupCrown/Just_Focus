@@ -1,6 +1,6 @@
 import glyphes from '@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json';
 
-import { avancement, BADGES, niveauAtteint } from '../badges';
+import { avancement, BADGES, ecrireBut, niveauAtteint } from '../badges';
 import { ajouterJours, joursEntre } from '../dates';
 import { ecrireMotDuSoir, Journal } from '../motDuSoir';
 import { joursDeQuete, queteDuJour, QUETES } from '../quetes';
@@ -13,6 +13,15 @@ describe('badges', () => {
       expect(but).toContain('{n}');
     }
     expect(new Set(BADGES.map((b) => b.cle)).size).toBe(BADGES.length);
+  });
+
+  test('un seul, pas de "s"', () => {
+    const chat = BADGES.find((b) => b.cle === 'vendredi13')!;
+    expect(ecrireBut(chat, 1)).toBe('1 séance un vendredi 13');
+    expect(ecrireBut(chat, 3)).toBe('3 séances un vendredi 13');
+    for (const badge of BADGES.filter((b) => b.paliers[0] === 1)) {
+      expect(ecrireBut(badge, 1)).not.toMatch(/^1 (?!fois|repas)\S+s /);
+    }
   });
 
   test('du bronze au platine', () => {

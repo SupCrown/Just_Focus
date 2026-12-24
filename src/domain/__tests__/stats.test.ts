@@ -104,6 +104,7 @@ describe('bingo', () => {
     expect(grille.every((c) => c.gagnee)).toBe(true);
     expect(trouverLesLignes(grille)).toHaveLength(8);
     expect(annoncer(8, 9)).toContain('Carton plein');
+    expect(annoncer(0, 1)).toContain('1 case sur 9');
   });
 });
 
