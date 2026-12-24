@@ -7,13 +7,14 @@ Tout reste sur le téléphone : pas de compte, pas de serveur, pas de pub, pas d
 ## Ce que ça fait
 
 - **Premier lancement** : quelques questions (but, nombre de séances, focus, matériel) et l'app prépare un programme et des calories. Ou alors on prend le mien.
-- **Aujourd'hui** : la semaine d'un coup d'œil, la séance du jour (à raccourcir si on n'a pas le temps, à alléger si on n'a pas dormi), les calories, l'eau, le poids, et un mot du soir après le check-in
+- **Aujourd'hui** : la semaine d'un coup d'œil (toucher un jour ouvre son bilan, et on peut y remplir ce qu'on a oublié), les chiffres de la montre, la séance du jour (à raccourcir si on n'a pas le temps, à alléger si on n'a pas dormi), les calories, l'eau, le poids, et un mot du soir après le check-in
 - **Séance** : des charges qui s'adaptent à chaque série, un bouton pour remplacer un exo pris, des notes, le minuteur de repos, et un duel contre son fantôme (la même séance, la fois d'avant)
 - **Catalogue** : 144 exercices, avec un dessin quand on le demande
 - **Bouffe** : les repas, les favoris, l'ajout rapide (un nom, des calories, fini), « comme la veille » et des idées quand il manque des protéines
-- **Historique** : la carte des muscles de la semaine, les courbes, les records, les anciennes séances et une capsule temporelle
-- **Succès** : 35 badges en bronze, argent, or et platine, et deux quêtes surprises par semaine
-- **Réglages** : les objectifs, les rappels, l'export, l'import et la sauvegarde complète
+- **Stats** : la semaine en chiffres, un journal qui raconte mes exploits, un bingo, le podium, la carte des muscles, une enquête (est-ce que je m'entraîne mieux quand je dors ?), un calendrier et une capsule temporelle
+- **Tribunal** : une séance prévue et pas faite ? Il faut plaider. Le juge est assez sympa.
+- **Succès** : 62 badges en bronze, argent, or et platine, et deux quêtes surprises par semaine
+- **Réglages** : les objectifs, les rappels, la montre, l'export, l'import et la sauvegarde complète
 
 ## Lancer l'app sur son téléphone
 
@@ -25,6 +26,8 @@ npm start
 ```
 
 Ensuite, scanner le QR code avec Expo Go (téléphone et PC sur le même Wi-Fi).
+
+La montre ne marche pas dans Expo Go, seulement dans la vraie app.
 
 Expo Go affiche un avertissement jaune sur les notifications. C'est normal : il parle des notifications par internet, et ici il n'y en a pas.
 
@@ -40,6 +43,17 @@ npx eas-cli build --platform android --profile apk
 La première fois, répondre oui pour créer le projet et la clé de signature. À la fin il y a un lien : l'ouvrir sur le téléphone, télécharger l'APK et accepter l'installation.
 
 Pour passer d'Expo Go à la vraie app sans rien perdre : **Sauvegarder tout** dans l'une, **Restaurer** dans l'autre.
+
+## La montre
+
+L'app ne parle pas directement à la montre. Le chemin, c'est : montre → OHealth (ou une autre appli santé) → **Health Connect**, le coffre santé d'Android → Just Focus.
+
+1. Dans OHealth : Profil > **Health Connect** > Connecter
+2. Dans Just Focus : Réglages > **Montre et santé** > Autoriser la lecture
+
+Elle lit les pas, le sommeil, les calories dépensées, le cœur, l'oxygène, etc. (seulement ce qu'on accepte, et seulement ce que la montre sait mesurer). Elle regarde s'il y a du nouveau toutes les 20 secondes quand elle est ouverte. Elle n'écrit jamais rien dans Health Connect, et ce qu'on tape à la main passe toujours avant la montre.
+
+Ces chiffres ne sont pas un avis médical. C'est une app de muscu.
 
 ## Comment les charges s'adaptent
 
