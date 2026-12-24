@@ -63,6 +63,7 @@ export async function lireJours(
       kcal: assiette?.kcal ?? 0,
       proteines: assiette?.proteines ?? 0,
       gourdes: journee?.gourdes ?? 0,
+      checkIn: journee?.check_in === 1,
       sommeil: journee?.sommeil_h ?? null,
       energie: journee?.energie ?? null,
       moral: journee?.moral ?? null,

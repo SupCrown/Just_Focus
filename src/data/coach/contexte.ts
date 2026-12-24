@@ -11,6 +11,7 @@ import { trouverPlanDuMoment } from '../plans';
 import { lireReponses } from '../programmes';
 import { lireObjectif, lireProfil } from '../reglages';
 import { lireRepas } from '../repas';
+import { lireConstantesEntre } from '../sante';
 import { lireSeancesFinies } from '../seances';
 import { lireNiveauxGagnes } from '../succes';
 
@@ -115,6 +116,8 @@ export async function raconterPeriode(
         : {}),
     }));
   }
+
+  if (voit('sante')) infos.montre = await lireConstantesEntre(db, du, au);
 
   return infos;
 }

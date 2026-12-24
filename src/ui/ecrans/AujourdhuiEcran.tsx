@@ -1,7 +1,7 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { lireBingo } from '../../data/bingos';
@@ -41,6 +41,7 @@ import { CarteCheckIn } from '../composants/CarteCheckIn';
 import { CarteMotDuSoir } from '../composants/CarteMotDuSoir';
 import { CartePoids } from '../composants/CartePoids';
 import { CarteQuete } from '../composants/CarteQuete';
+import { CarteSante } from '../composants/CarteSante';
 import { ChiffresDeSeance } from '../composants/ChiffresDeSeance';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
@@ -50,6 +51,7 @@ import { NouveauxBadges } from '../composants/NouveauxBadges';
 import { SeanceDuJour } from '../composants/SeanceDuJour';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
 import type { ListeOnglets } from '../Navigation';
+import { useSante } from '../SanteProvider';
 import { couleurs, textes } from '../theme';
 import { useDateDuJour } from '../useDateDuJour';
 import { useMotDuSoir } from '../useMotDuSoir';
@@ -77,6 +79,7 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
   // Le jour ouvert en touchant la semaine
   const [jourOuvert, setJourOuvert] = useState<string | null>(null);
   const { mot, coachEcrit, relire: relireLeMot, ecrire: ecrireLeMot } = useMotDuSoir(date);
+  const { recu } = useSante();
 
   const recharger = useCallback(async () => {
     const planDuMoment = await trouverPlanDuMoment(db, date);
@@ -105,6 +108,11 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
       recharger();
     }, [recharger])
   );
+
+  // La montre a envoyé du nouveau : on relit juste le suivi, pour garder les badges à l'écran
+  useEffect(() => {
+    lireJournee(db, date).then(setJournee);
+  }, [db, date, recu]);
 
   async function changerSuivi(champ: keyof Journee, valeur: number | null) {
     // L'écran d'abord, la base ensuite : sinon la case met du temps à se cocher et on s'énerve
@@ -219,6 +227,8 @@ export function AujourdhuiEcran({ navigation }: BottomTabScreenProps<ListeOnglet
           />
         </Carte>
       )}
+
+      <CarteSante date={date} />
 
       {semaines > 1 && (
         <View style={styles.ligne}>

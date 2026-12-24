@@ -1,5 +1,5 @@
 import { Bilan } from './bouffe';
-import { checkInFait, JourResume, remplissage } from './jours';
+import { JourResume, remplissage } from './jours';
 import { graine } from './hasard';
 
 // Le bingo de la semaine : 9 cases, une nouvelle grille chaque lundi, et elle se coche toute seule.
@@ -27,7 +27,7 @@ const CASES: Case[] = [
     nom: 'Protéines OK 4 jours',
     gagnee: (s, but) => jours(s, (j) => j.proteines >= but.proteines - 5) >= 4,
   },
-  { nom: '5 check-ins', gagnee: (s) => jours(s, checkInFait) >= 5 },
+  { nom: '5 check-ins', gagnee: (s) => jours(s, (j) => j.checkIn) >= 5 },
   { nom: '10 000 pas en un jour', gagnee: (s) => jours(s, (j) => j.pas >= 10000) >= 1 },
   { nom: '3 jours de gainage', gagnee: (s) => jours(s, (j) => j.gainage) >= 3 },
   { nom: '40 min de cardio', gagnee: (s) => somme(s, (j) => j.cardio) >= 40 },

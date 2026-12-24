@@ -41,6 +41,16 @@ export async function modifierJournee(
   );
 }
 
+// Un check-in, c'est moi qui le remplis. Le sommeil écrit tout seul par la montre ne compte pas.
+export const CHECK_IN_FAIT = `(
+  energie IS NOT NULL OR moral IS NOT NULL OR (
+    sommeil_h IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM sante
+      WHERE sante.date = journees.date AND cle = 'sommeil' AND valeur = sommeil_h
+    )
+  )
+)`;
+
 // Le petit bilan du soir
 export type CheckIn = {
   sommeil_h: number | null;
@@ -65,8 +75,7 @@ export async function lireDatesDesCheckIns(
 ): Promise<string[]> {
   const lignes = await db.getAllAsync<{ date: string }>(
     `SELECT date FROM journees
-     WHERE date BETWEEN ? AND ?
-       AND (sommeil_h IS NOT NULL OR energie IS NOT NULL OR moral IS NOT NULL)`,
+     WHERE date BETWEEN ? AND ? AND ${CHECK_IN_FAIT}`,
     du,
     au
   );
@@ -76,7 +85,9 @@ export async function lireDatesDesCheckIns(
 // Sauf si je n'avais pas encore l'app ce jour-là. On ne juge pas les gens sur leur vie d'avant.
 export async function checkInOublie(db: SQLiteDatabase, date: string): Promise<boolean> {
   const dejaLa = await db.getFirstAsync<{ date: string }>(
-    'SELECT date FROM journees WHERE date < ? LIMIT 1',
+    `SELECT date FROM journees
+     WHERE date < ? AND (gourdes > 0 OR creatine = 1 OR ${CHECK_IN_FAIT})
+     LIMIT 1`,
     date
   );
   return dejaLa !== null && (await lireDatesDesCheckIns(db, date, date)).length === 0;
@@ -98,7 +109,7 @@ export async function enregistrerCheckIn(db: SQLiteDatabase, date: string, check
   );
 }
 
-export type JourneeComplete = Journee & CheckIn & { date: string };
+export type JourneeComplete = Journee & CheckIn & { date: string; check_in: number };
 
 export async function lireJournees(
   db: SQLiteDatabase,
@@ -106,7 +117,8 @@ export async function lireJournees(
   au: string
 ): Promise<JourneeComplete[]> {
   return db.getAllAsync<JourneeComplete>(
-    'SELECT * FROM journees WHERE date BETWEEN ? AND ? ORDER BY date',
+    `SELECT *, ${CHECK_IN_FAIT} AS check_in FROM journees
+     WHERE date BETWEEN ? AND ? ORDER BY date`,
     du,
     au
   );

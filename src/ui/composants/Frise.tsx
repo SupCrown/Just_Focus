@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { moyenneDe } from '../../domain/semaine';
-import { ecrireQuantite } from '../../domain/textes';
+import { ecrireValeur } from '../../domain/textes';
 import { chaleur, couleurs, polices, textes } from '../theme';
 
 type Props = {
@@ -23,7 +23,7 @@ export function Frise({ nom, valeurs, min, max, unite }: Props) {
       <View style={styles.entete}>
         <Text style={textes.etiquette}>{nom}</Text>
         <Text style={styles.valeur}>
-          {moyenne === null ? '-' : ecrireQuantite(moyenne)}
+          {moyenne === null ? '-' : ecrireValeur(moyenne)}
           <Text style={styles.unite}> {unite}</Text>
         </Text>
       </View>

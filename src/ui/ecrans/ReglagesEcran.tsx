@@ -21,6 +21,7 @@ import { CleRappel, NOMS_DES_RAPPELS, Rappel, Rappels } from '../../domain/rappe
 import { enSaisie, lireEntier, lireNombre } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
 import { CarteCoach } from '../composants/CarteCoach';
+import { CarteMontre } from '../composants/CarteMontre';
 import { CarteSauvegarde } from '../composants/CarteSauvegarde';
 import { ChampTexte } from '../composants/ChampTexte';
 import { Ecran } from '../composants/Ecran';
@@ -99,6 +100,8 @@ export function ReglagesEcran() {
   return (
     <Ecran titre="Réglages" surTitre="Just Focus">
       <CarteCoach onNouveauPlan={recharger} onReglerLeCoach={() => setReglerCoach(true)} />
+
+      <CarteMontre />
 
       <Carte titre="Programme" icone="clipboard-text-outline">
         <Text style={[textes.discret, styles.texte]}>

@@ -65,8 +65,12 @@ export const BADGES: Badge[] = [
   { cle: 'centurion', nom: 'Centurion', but: '{n} reps dans une seule séance', icone: 'shield-sword', paliers: [100, 180, 260, 350] },
   { cle: 'squatteur', nom: 'Squatteur de salle', but: 'Une séance de {n} minutes', icone: 'home-clock', paliers: [45, 60, 80, 100] },
   { cle: 'eclair', nom: 'Garé en double file', but: '{n} séances de moins de 30 minutes', icone: 'flash', paliers: [1, 8, 25, 60] },
-  { cle: 'noel', nom: 'Le père Noël fait des tractions', but: '{n} séances un 24, 25, 31 décembre ou 1er janvier', icone: 'pine-tree', paliers: [1, 2, 4, 8] },
+  { cle: 'noel', nom: 'Père Noël musclé', but: '{n} séances un 24, 25, 31 décembre ou 1er janvier', icone: 'pine-tree', paliers: [1, 2, 4, 8] },
   { cle: 'vendredi13', nom: 'Même pas peur', but: '{n} séances un vendredi 13', icone: 'cat', paliers: [1, 2, 3, 5] },
+  // --- Ce que la montre a vu
+  { cle: 'montre', nom: 'Sous surveillance', but: '{n} jours avec la montre au poignet', icone: 'watch', paliers: [1, 30, 120, 365] },
+  { cle: 'distance', nom: 'Paris-Marseille', but: '{n} km à pied d’après la montre', icone: 'road-variant', paliers: [42, 200, 775, 2000] },
+  { cle: 'chauffage', nom: 'Chauffage d’appoint', but: '{n} kcal brûlées en tout', icone: 'radiator', paliers: [10000, 100000, 400000, 900000] },
   // --- Le frigo ne ment pas
   { cle: 'skyr', nom: 'Skyrologue', but: '{n} skyrs avalés', icone: 'cup', paliers: [3, 30, 120, 365] },
   { cle: 'oeufs', nom: 'Poule de luxe', but: '{n} fois des œufs', icone: 'egg', paliers: [5, 50, 150, 400] },

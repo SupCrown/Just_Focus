@@ -25,18 +25,20 @@ import {
 } from '../../domain/dates';
 import { estUnJourDeRepos, JourPrevu } from '../../domain/formats';
 import { Bilan } from '../../domain/bouffe';
-import { checkInFait, JourResume } from '../../domain/jours';
+import { JourResume } from '../../domain/jours';
 import { BilanDuJour } from '../composants/BilanDuJour';
 import { Carte } from '../composants/Carte';
 import { CarteCheckIn } from '../composants/CarteCheckIn';
 import { CarteJour } from '../composants/CarteJour';
 import { CarteMotDuSoir } from '../composants/CarteMotDuSoir';
 import { CartePoids } from '../composants/CartePoids';
+import { CarteSante } from '../composants/CarteSante';
 import { Ecran } from '../composants/Ecran';
 import { GrosBouton } from '../composants/GrosBouton';
 import { SuiviDuJour } from '../composants/SuiviDuJour';
 import { Tribunal } from '../composants/Tribunal';
 import type { ListeOnglets } from '../Navigation';
+import { useSante } from '../SanteProvider';
 import { textes } from '../theme';
 import { useBoutonRetour } from '../useBoutonRetour';
 import { useDateDuJour } from '../useDateDuJour';
@@ -76,6 +78,8 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
   const maintenant = useDateDuJour();
   const [contenu, setContenu] = useState<Contenu | null>(null);
   const { mot, coachEcrit, ecrire } = useMotDuSoir(date);
+  // Change quand la montre envoie du nouveau, et ça relance la lecture
+  const { recu } = useSante();
 
   const recharger = useCallback(async () => {
     const [resume] = await lireJours(db, date, date);
@@ -96,7 +100,7 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
   useFocusEffect(
     useCallback(() => {
       recharger();
-    }, [recharger])
+    }, [recharger, recu])
   );
 
   const ecart = joursEntre(date, maintenant);
@@ -108,7 +112,7 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
   }
 
   async function apresCheckIn() {
-    if (passe && contenu && !checkInFait(contenu.resume)) await compterUnDePlus(db, 'rattrapages');
+    if (passe && contenu && !contenu.resume.checkIn) await compterUnDePlus(db, 'rattrapages');
     await recharger();
     await ecrire();
   }
@@ -178,6 +182,7 @@ function UnJour({ date, onChanger, onFini }: JourProps) {
       <>
         <CarteCheckIn date={date} enRetard={passe} onEnregistre={apresCheckIn} />
         <BilanDuJour jour={tout.resume} seances={tout.seances} objectif={tout.objectif} />
+        <CarteSante date={date} />
         {blocSeance(tout)}
         {mot && <CarteMotDuSoir mot={mot} enAttente={coachEcrit} />}
         <GrosBouton

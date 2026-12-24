@@ -4,6 +4,7 @@ import { BadgeGagne, BADGES, niveauAtteint, Stats } from '../domain/badges';
 import { trouverExo } from '../domain/catalogue';
 import { aujourdhui, jourDeLaSemaine, joursEntre } from '../domain/dates';
 import { faireLeBilan, semainesDAffilee } from '../domain/seance';
+import { CHECK_IN_FAIT } from './journees';
 import { trouverPlan } from './plans';
 import { ecrireReglage, lireObjectif, lireReglage } from './reglages';
 
@@ -104,14 +105,14 @@ export async function calculerStats(db: SQLiteDatabase): Promise<Stats> {
     pas: await nombre(db, 'SELECT SUM(pas) AS n FROM journees'),
     grandeMarche: await nombre(db, 'SELECT MAX(pas) AS n FROM journees'),
     sommeil: await nombre(db, 'SELECT COUNT(*) AS n FROM journees WHERE sommeil_h >= 8'),
-    checkins: await nombre(
-      db,
-      `SELECT COUNT(*) AS n FROM journees
-       WHERE sommeil_h IS NOT NULL OR energie IS NOT NULL OR moral IS NOT NULL`
-    ),
+    checkins: await nombre(db, `SELECT COUNT(*) AS n FROM journees WHERE ${CHECK_IN_FAIT}`),
     pesees: await nombre(db, 'SELECT COUNT(poids_kg) AS n FROM mesures'),
     dormeur: await nombre(db, 'SELECT MAX(sommeil_h) AS n FROM journees'),
     moral: await nombre(db, 'SELECT COUNT(*) AS n FROM journees WHERE moral = 5'),
+
+    montre: await nombre(db, 'SELECT COUNT(DISTINCT date) AS n FROM sante'),
+    distance: await nombre(db, "SELECT SUM(valeur) AS n FROM sante WHERE cle = 'distance'"),
+    chauffage: await nombre(db, "SELECT SUM(valeur) AS n FROM sante WHERE cle = 'calories'"),
 
     tribunal: await nombre(db, 'SELECT COUNT(*) AS n FROM excuses'),
     flemme: await nombre(db, "SELECT COUNT(*) AS n FROM excuses WHERE motif = 'flemme'"),
@@ -215,7 +216,7 @@ async function compterLesJours(db: SQLiteDatabase) {
   // Eau, créatine et check-in le même jour. Avec les protéines, c'est la journée parfaite.
   const sages = await db.getAllAsync<{ date: string }>(
     `SELECT date FROM journees
-     WHERE gourdes >= 4 AND creatine = 1 AND (sommeil_h IS NOT NULL OR moral IS NOT NULL)`
+     WHERE gourdes >= 4 AND creatine = 1 AND ${CHECK_IN_FAIT}`
   );
   const datesSages = new Set(sages.map((j) => j.date));
 

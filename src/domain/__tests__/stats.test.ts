@@ -20,6 +20,7 @@ function jour(date: string, plus: Partial<JourResume> = {}): JourResume {
     kcal: 0,
     proteines: 0,
     gourdes: 0,
+    checkIn: false,
     sommeil: null,
     energie: null,
     moral: null,
@@ -90,6 +91,7 @@ describe('bingo', () => {
       kcal: 2000,
       proteines: 160,
       gourdes: 4,
+      checkIn: true,
       sommeil: 9,
       energie: 5,
       moral: 5,
@@ -144,5 +146,5 @@ test('les mois, même en février et même au nouvel an', () => {
 
 test('le calendrier chauffe petit à petit', () => {
   expect(niveauDeChaleur(jour(LUNDI), OBJECTIF)).toBe(0);
-  expect(niveauDeChaleur(jour(LUNDI, { moral: 3 }), OBJECTIF)).toBe(1);
+  expect(niveauDeChaleur(jour(LUNDI, { checkIn: true, moral: 3 }), OBJECTIF)).toBe(1);
 });

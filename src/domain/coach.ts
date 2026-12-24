@@ -21,6 +21,7 @@ export type Acces =
   | 'poids'
   | 'checkins'
   | 'suivi'
+  | 'sante'
   | 'badges';
 
 export const ACCES: { cle: Acces; nom: string }[] = [
@@ -33,6 +34,7 @@ export const ACCES: { cle: Acces; nom: string }[] = [
   { cle: 'poids', nom: 'Mon poids et mon tour de taille' },
   { cle: 'checkins', nom: 'Mon sommeil, mon énergie et mon moral' },
   { cle: 'suivi', nom: 'Eau, pas, créatine, cardio' },
+  { cle: 'sante', nom: 'Ce que mesure ma montre (cœur, calories dépensées...)' },
   { cle: 'badges', nom: 'Mes badges et mes quêtes' },
 ];
 

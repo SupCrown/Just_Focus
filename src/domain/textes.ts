@@ -63,6 +63,11 @@ export function ecrireQuantite(nombre: number): string {
   return String(Math.round(nombre * 10) / 10).replace('.', ',');
 }
 
+// Pour les graphiques, où un poids et des calories passent au même endroit : 80.25 -> "80,3", 2737 -> "2 737"
+export function ecrireValeur(nombre: number): string {
+  return nombre >= 1000 ? ecrireNombre(nombre) : ecrireQuantite(nombre);
+}
+
 // Pour remplir un champ : 22.5 -> "22,5", et rien du tout -> ""
 export function enSaisie(nombre: number | null): string {
   return nombre === null ? '' : String(nombre).replace('.', ',');

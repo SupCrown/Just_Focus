@@ -1,5 +1,5 @@
 import { Bilan } from './bouffe';
-import { checkInFait, JourResume, remplissage } from './jours';
+import { JourResume, remplissage } from './jours';
 
 // Une semaine entière, réduite à ce qui tient dans quatre cases
 export type SemaineResumee = {
@@ -37,7 +37,7 @@ export function resumerSemaine(jours: JourResume[], objectif: Bilan): SemaineRes
     tonnage: somme((jour) => jour.tonnage),
     records: somme((jour) => jour.records),
     gourdes: somme((jour) => jour.gourdes),
-    checkIns: jours.filter(checkInFait).length,
+    checkIns: jours.filter((jour) => jour.checkIn).length,
     kcal: moyenneDe(joursManges.map((jour) => jour.kcal)),
     proteines: moyenneDe(joursManges.map((jour) => jour.proteines)),
     sommeil: moyenneDe(jours.map((jour) => jour.sommeil)),

@@ -21,7 +21,16 @@ const TABLES = [
 ];
 
 // Ajoutées après la version 1.1 : une vieille sauvegarde ne les a pas, et ce n'est pas grave
-const TABLES_RECENTES = ['messages', 'badges', 'quetes', 'discussion', 'capsules', 'excuses', 'bingos'];
+const TABLES_RECENTES = [
+  'messages',
+  'badges',
+  'quetes',
+  'discussion',
+  'capsules',
+  'excuses',
+  'bingos',
+  'sante',
+];
 
 const TOUTES_LES_TABLES = [...TABLES, ...TABLES_RECENTES];
 
@@ -86,11 +95,12 @@ export async function toutRestaurer(db: SQLiteDatabase, sauvegarde: Sauvegarde) 
       const colonnesConnues = infos.map((c) => c.name);
 
       for (const ligne of sauvegarde.tables[table] ?? []) {
+        // REPLACE : la montre a pu écrire une ligne pendant qu'on restaurait. Elle ne s'arrête jamais.
         // On ne garde que les colonnes qui existent vraiment : le fichier vient de dehors
         const colonnes = Object.keys(ligne).filter((c) => colonnesConnues.includes(c));
         const trous = colonnes.map(() => '?').join(', ');
         await db.runAsync(
-          `INSERT INTO ${table} (${colonnes.join(', ')}) VALUES (${trous})`,
+          `INSERT OR REPLACE INTO ${table} (${colonnes.join(', ')}) VALUES (${trous})`,
           ...colonnes.map((c) => ligne[c])
         );
       }

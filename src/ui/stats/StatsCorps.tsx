@@ -5,14 +5,17 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { lireJours } from '../../data/jours';
 import { lireMesures, Mesure } from '../../data/mesures';
+import { lireConstantesEntre } from '../../data/sante';
 import { ajouterJours, ecrireDateCourte } from '../../domain/dates';
 import { JourResume } from '../../domain/jours';
+import { CleSante, Mesures } from '../../domain/sante';
 import { enPoints, moyenneSur7Jours, Point, tendanceDeLaSemaine } from '../../domain/suivi';
 import { ecrireKg, ecrireQuantite } from '../../domain/textes';
 import { Carte } from '../composants/Carte';
 import { CarteEnquete } from '../composants/CarteEnquete';
 import { Courbe } from '../composants/Courbe';
 import { Frise } from '../composants/Frise';
+import { useSante } from '../SanteProvider';
 import { textes } from '../theme';
 
 const JOURS_ENQUETE = 90;
@@ -22,13 +25,16 @@ export function StatsCorps({ aujourdhui }: { aujourdhui: string }) {
   const db = useSQLiteContext();
   const [mesures, setMesures] = useState<Mesure[]>([]);
   const [jours, setJours] = useState<JourResume[]>([]);
+  const [montre, setMontre] = useState<Record<string, Mesures>>({});
+  const { recu } = useSante();
 
   useFocusEffect(
     useCallback(() => {
       const debut = ajouterJours(aujourdhui, 1 - JOURS_ENQUETE);
       lireMesures(db, debut, aujourdhui).then(setMesures);
       lireJours(db, debut, aujourdhui).then(setJours);
-    }, [db, aujourdhui])
+      lireConstantesEntre(db, ajouterJours(aujourdhui, 1 - JOURS_FRISE), aujourdhui).then(setMontre);
+    }, [db, aujourdhui, recu])
   );
 
   const poids = enPoints(mesures, (m) => m.poids_kg);
@@ -58,8 +64,37 @@ export function StatsCorps({ aujourdhui }: { aujourdhui: string }) {
         <Text style={textes.discret}>Une case par jour. Plus c'est vif, mieux c'était.</Text>
       </Carte>
 
+      {Object.keys(montre).length > 0 && (
+        <CarteDeLaMontre montre={montre} dates={frise.map((j) => j.date)} />
+      )}
       <CarteEnquete jours={jours} />
     </>
+  );
+}
+
+type MontreProps = { montre: Record<string, Mesures>; dates: string[] };
+
+function CarteDeLaMontre({ montre, dates }: MontreProps) {
+  const points = (cle: CleSante): Point[] =>
+    Object.entries(montre).flatMap(([date, m]) => {
+      const valeur = m[cle];
+      return valeur === undefined ? [] : [{ date, valeur }];
+    });
+  const pas = dates.map((date) => montre[date]?.pas ?? null);
+  // La journée d'aujourd'hui n'est pas finie, elle ferait plonger la courbe pour rien
+  const calories = points('calories').filter((p) => p.date !== dates[dates.length - 1]);
+  const repos = points('repos');
+
+  return (
+    <Carte titre="La montre" icone="watch" aDroite="4 semaines">
+      <Frise nom="Pas" valeurs={pas} min={2000} max={10000} unite="/ jour" />
+      {calories.length > 0 && (
+        <Courbe titre="Calories dépensées" points={calories} unite="kcal" ecartMini={400} />
+      )}
+      {repos.length > 0 && (
+        <Courbe titre="Cœur au repos" points={repos} unite="bpm" ecartMini={10} />
+      )}
+    </Carte>
   );
 }
 

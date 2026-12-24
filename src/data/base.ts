@@ -9,7 +9,7 @@ export const NOM_DE_LA_BASE = 'just_focus.db';
 
 // Lancé à chaque ouverture de l'app.
 // user_version est un numéro gardé par SQLite : 0 = base toute neuve.
-// Pour changer les tables plus tard : ajouter un "if (version < 13)" en dessous,
+// Pour changer les tables plus tard : ajouter un "if (version < 14)" en dessous,
 // et surtout NE PAS toucher aux anciennes versions, sinon adieu mes records au squat.
 export async function preparerBase(db: SQLiteDatabase) {
   const ligne = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -106,6 +106,13 @@ export async function preparerBase(db: SQLiteDatabase) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(AJOUTS_VERSION_12);
       await db.execAsync('PRAGMA user_version = 12');
+    });
+  }
+
+  if (version < 13) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(AJOUTS_VERSION_13);
+      await db.execAsync('PRAGMA user_version = 13');
     });
   }
 }
@@ -309,5 +316,15 @@ const AJOUTS_VERSION_12 = `
     semaine TEXT PRIMARY KEY,
     lignes INTEGER NOT NULL,
     cases INTEGER NOT NULL
+  );
+`;
+
+const AJOUTS_VERSION_13 = `
+  -- Ce que la montre a mesuré : une ligne par jour et par constante
+  CREATE TABLE sante (
+    date TEXT NOT NULL,
+    cle TEXT NOT NULL,
+    valeur REAL NOT NULL,
+    PRIMARY KEY (date, cle)
   );
 `;

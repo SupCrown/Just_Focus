@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ecrireDateCourte } from '../../domain/dates';
 import { Bornes, calculerBornes, placerPoints, Point } from '../../domain/suivi';
-import { ecrireQuantite } from '../../domain/textes';
+import { ecrireValeur } from '../../domain/textes';
 import { couleurs, polices, textes } from '../theme';
 
 const HAUTEUR = 120;
@@ -45,14 +45,14 @@ export function Courbe({ titre, points, unite = '', bornes, ecartMini = 1 }: Pro
       <View style={styles.entete}>
         <Text style={[textes.etiquette, styles.titre]}>{titre}</Text>
         <Text style={styles.valeur}>
-          {ecrireQuantite(dernier.valeur)} {unite}
+          {ecrireValeur(dernier.valeur)} {unite}
         </Text>
       </View>
 
       <View style={styles.ligne}>
         <View style={styles.echelle}>
-          <Text style={styles.axe}>{ecrireQuantite(limites.max)}</Text>
-          <Text style={styles.axe}>{ecrireQuantite(limites.min)}</Text>
+          <Text style={styles.axe}>{ecrireValeur(limites.max)}</Text>
+          <Text style={styles.axe}>{ecrireValeur(limites.min)}</Text>
         </View>
 
         <View style={styles.zone} onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}>

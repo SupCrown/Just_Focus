@@ -14,6 +14,7 @@ import { PremierLancement } from './ecrans/PremierLancement';
 import { ReglagesEcran } from './ecrans/ReglagesEcran';
 import { SeanceEcran } from './ecrans/SeanceEcran';
 import { Icone, NomIcone } from './composants/Icone';
+import { SanteProvider } from './SanteProvider';
 import { couleurs, polices, tailles } from './theme';
 import { useDateDuJour } from './useDateDuJour';
 
@@ -81,55 +82,57 @@ export function Navigation() {
   }
 
   return (
-    <NavigationContainer theme={themeSalleDeSport}>
-      <Onglets.Navigator
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: couleurs.texte,
-          tabBarInactiveTintColor: couleurs.texteDiscret,
-          tabBarStyle: {
-            height: 64 + placeDuBas,
-            backgroundColor: couleurs.fondCarte,
-            borderTopWidth: 0,
-          },
-          tabBarLabelPosition: 'below-icon',
-          tabBarAllowFontScaling: false,
-          tabBarLabelStyle: {
-            fontFamily: polices.titre,
-            fontSize: 12,
-            letterSpacing: 0.3,
-            textTransform: 'uppercase',
-          },
-        }}
-      >
-        <Onglets.Screen
-          name="Aujourdhui"
-          component={AujourdhuiEcran}
-          options={{ title: "Aujourd'hui", tabBarIcon: icone('home') }}
-        />
-        <Onglets.Screen
-          name="Seance"
-          component={SeanceEcran}
-          options={{ title: 'Séance', tabBarIcon: icone('dumbbell') }}
-        />
-        <Onglets.Screen
-          name="Bouffe"
-          component={BouffeEcran}
-          // Une heure à chercher un dessin pour "Bouffe". C'était un pilon. Évidemment.
-          options={{ tabBarIcon: icone('food-drumstick') }}
-        />
-        <Onglets.Screen
-          name="Historique"
-          component={HistoriqueEcran}
-          options={{ title: 'Stats', tabBarIcon: icone('chart-bar') }}
-        />
-        <Onglets.Screen
-          name="Reglages"
-          component={ReglagesEcran}
-          options={{ title: 'Réglages', tabBarIcon: icone('cog') }}
-        />
-      </Onglets.Navigator>
-    </NavigationContainer>
+    <SanteProvider>
+      <NavigationContainer theme={themeSalleDeSport}>
+        <Onglets.Navigator
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: couleurs.texte,
+            tabBarInactiveTintColor: couleurs.texteDiscret,
+            tabBarStyle: {
+              height: 64 + placeDuBas,
+              backgroundColor: couleurs.fondCarte,
+              borderTopWidth: 0,
+            },
+            tabBarLabelPosition: 'below-icon',
+            tabBarAllowFontScaling: false,
+            tabBarLabelStyle: {
+              fontFamily: polices.titre,
+              fontSize: 12,
+              letterSpacing: 0.3,
+              textTransform: 'uppercase',
+            },
+          }}
+        >
+          <Onglets.Screen
+            name="Aujourdhui"
+            component={AujourdhuiEcran}
+            options={{ title: "Aujourd'hui", tabBarIcon: icone('home') }}
+          />
+          <Onglets.Screen
+            name="Seance"
+            component={SeanceEcran}
+            options={{ title: 'Séance', tabBarIcon: icone('dumbbell') }}
+          />
+          <Onglets.Screen
+            name="Bouffe"
+            component={BouffeEcran}
+            // Une heure à chercher un dessin pour "Bouffe". C'était un pilon. Évidemment.
+            options={{ tabBarIcon: icone('food-drumstick') }}
+          />
+          <Onglets.Screen
+            name="Historique"
+            component={HistoriqueEcran}
+            options={{ title: 'Stats', tabBarIcon: icone('chart-bar') }}
+          />
+          <Onglets.Screen
+            name="Reglages"
+            component={ReglagesEcran}
+            options={{ title: 'Réglages', tabBarIcon: icone('cog') }}
+          />
+        </Onglets.Navigator>
+      </NavigationContainer>
+    </SanteProvider>
   );
 }
 

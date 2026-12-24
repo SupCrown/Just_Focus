@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { CheckIn, enregistrerCheckIn, lireCheckIn } from '../../data/journees';
 import { ecrireQuantite, enSaisie, lireNombre } from '../../domain/textes';
+import { useSante } from '../SanteProvider';
 import { textes } from '../theme';
 import { CartePliable } from './CartePliable';
 import { ChampTexte } from './ChampTexte';
@@ -24,13 +25,19 @@ export function CarteCheckIn({ date, enRetard = false, onEnregistre }: Props) {
   const db = useSQLiteContext();
   const [fait, setFait] = useState<CheckIn | null>(null);
   const [ouverte, setOuverte] = useState(false);
+  const { recu } = useSante();
 
   useEffect(() => {
     lireCheckIn(db, date).then((checkIn) => {
       setFait(checkIn);
-      setOuverte(enRetard && resumer(checkIn) === '');
+      setOuverte(enRetard && checkIn.energie === null && checkIn.moral === null);
     });
   }, [db, date, enRetard]);
+
+  // La montre vient de donner mes heures de sommeil : on les affiche, sans refermer la carte
+  useEffect(() => {
+    lireCheckIn(db, date).then(setFait);
+  }, [db, date, recu]);
 
   if (!fait) return null;
 

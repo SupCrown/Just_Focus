@@ -16,6 +16,7 @@ export type JourResume = {
   kcal: number;
   proteines: number;
   gourdes: number;
+  checkIn: boolean;
   sommeil: number | null;
   energie: number | null;
   moral: number | null;
@@ -26,12 +27,8 @@ export type JourResume = {
   cardio: number;
 };
 
-export function checkInFait(jour: JourResume): boolean {
-  return jour.sommeil !== null || jour.energie !== null || jour.moral !== null;
-}
-
 export function jourVide(jour: JourResume): boolean {
-  return !jour.seance && jour.kcal === 0 && jour.gourdes === 0 && !checkInFait(jour);
+  return !jour.seance && jour.kcal === 0 && jour.gourdes === 0 && !jour.checkIn;
 }
 
 // Ce qu'un exo a donné : "800 kg" en tout, ou "20 reps" quand il n'y a que mon corps à soulever
@@ -48,7 +45,7 @@ export function remplissage(jour: JourResume, objectif: Bilan): number {
 
   let points = 0;
   if (jour.seance || jour.repos) points += 35;
-  if (checkInFait(jour)) points += 10;
+  if (jour.checkIn) points += 10;
   points += 10 * Math.min(1, jour.gourdes / 4);
   points += 20 * Math.min(1, objectif.proteines > 0 ? jour.proteines / objectif.proteines : 0);
 
