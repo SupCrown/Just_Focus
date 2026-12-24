@@ -84,7 +84,7 @@ export type Etape = { type: number; debut: string; fin: string };
 export type Nuit = { appli: string; debut: string; fin: string; etapes: Etape[] };
 
 // Les numéros de Health Connect
-const REVEILLE = [1, 3]; // éveillé dans le lit, ou carrément debout
+const REVEILLE = [1, 3, 7]; // éveillé, carrément debout, ou en train de fixer le plafond
 const PROFOND = [5];
 const PARADOXAL = [6];
 

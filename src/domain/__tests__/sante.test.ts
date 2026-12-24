@@ -22,7 +22,8 @@ describe('sommeil', () => {
 
   test('le temps passé à fixer le plafond ne compte pas', () => {
     const etapes = [
-      { type: 1, debut: a('2026-12-23T03:00:00'), fin: a('2026-12-23T04:00:00') },
+      { type: 1, debut: a('2026-12-23T03:00:00'), fin: a('2026-12-23T03:30:00') },
+      { type: 7, debut: a('2026-12-23T03:30:00'), fin: a('2026-12-23T04:00:00') },
       { type: 5, debut: a('2026-12-23T00:00:00'), fin: a('2026-12-23T01:30:00') },
       { type: 6, debut: a('2026-12-23T05:00:00'), fin: a('2026-12-23T06:00:00') },
     ];

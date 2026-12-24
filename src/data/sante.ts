@@ -1,6 +1,7 @@
 import type * as HealthConnect from 'react-native-health-connect';
 import type { RecordType } from 'react-native-health-connect';
 import { SQLiteDatabase } from 'expo-sqlite';
+import { AppState } from 'react-native';
 
 import { ajouterJours, aujourdhui, joursEntre } from '../domain/dates';
 import { CleSante, compterSommeil, Mesures, moyenneSimple, nettoyer } from '../domain/sante';
@@ -61,7 +62,7 @@ const LECTEURS: Partial<Record<RecordType, Lecteur>> = {
         fin: etape.endTime,
       })),
     }));
-    return compterSommeil(nuits, date);
+    return { sommeil: 0, profond: 0, paradoxal: 0, ...compterSommeil(nuits, date) };
   },
   TotalCaloriesBurned: async (hc, periode) => {
     // On s'arrête à la dernière mesure reçue : pas question de compter les calories du futur
@@ -69,7 +70,7 @@ const LECTEURS: Partial<Record<RecordType, Lecteur>> = {
       timeRangeFilter: periode,
       ascendingOrder: false,
     });
-    if (records.length === 0) return {};
+    if (records.length === 0) return { calories: 0 };
     const derniere = Math.max(...records.map((r) => Date.parse(r.endTime)));
     const fin = Math.min(derniere, Date.parse(periode.endTime));
     const total = await hc.aggregateRecord({
@@ -176,6 +177,7 @@ export function ouvrirHealthConnect() {
 
 // ---------- Lire ----------
 
+// Une constante absente = pas lue (panne). Une constante à zéro = lue, et il n'y a rien.
 async function lireUnJour(
   hc: typeof HealthConnect,
   date: string,
@@ -185,17 +187,21 @@ async function lireUnJour(
     try {
       return await LECTEURS[type]!(hc, journeeEntiere(date), date);
     } catch (erreur) {
+      // "Tu demandes trop souvent" : là on arrête tout, et SanteProvider fait une pause
+      if ((erreur as { code?: string }).code === 'RATE_LIMIT_EXCEEDED') throw erreur;
       // Une constante en panne ne doit pas emporter les autres avec elle
       console.warn(`Health Connect, ${type} :`, erreur);
       return {};
     }
   });
-  return nettoyer(Object.assign({}, ...(await Promise.all(lectures))));
+  return Object.assign({}, ...(await Promise.all(lectures)));
 }
 
 // Le marque-page : Health Connect nous dit ce qui a changé depuis.
 // Ça évite de tout relire toutes les 20 secondes pour apprendre que je suis toujours assis.
 let marquePage: string | undefined;
+// Combien de constantes il surveille
+let typesSuivis = 0;
 
 async function ilYADuNouveau(hc: typeof HealthConnect, autorises: RecordType[]) {
   const reponse = await hc.getChanges(
@@ -223,21 +229,29 @@ export async function actualiserLaSante(
   const hc = ouvrirLeModule();
   if (!hc || autorises.length === 0) return false;
 
-  if (deZero) marquePage = undefined;
+  if (deZero || typesSuivis !== autorises.length) marquePage = undefined;
+  typesSuivis = autorises.length;
   if (!(await ilYADuNouveau(hc, autorises))) return false;
+
+  // Le marque-page est remis à la fin seulement : si on est coupé au milieu, on recommencera
+  const page = marquePage;
+  marquePage = undefined;
 
   const date = aujourdhui();
   const combien = await compterLesJoursARelire(db, date, autorises);
-  let nouveau = false;
+  let nouveau = deZero && (await rendreLaParole(db));
 
   // Du plus récent au plus vieux : aujourd'hui s'affiche avant la semaine dernière
   for (let i = 0; i < combien; i++) {
     const jour = ajouterJours(date, -i);
     const mesures = await lireUnJour(hc, jour, autorises);
+    // App rangée dans la poche : Android ne nous montre plus rien, et "rien" n'est pas "zéro"
+    if (AppState.currentState !== 'active') return nouveau;
     if (await rangerMesures(db, jour, mesures)) nouveau = true;
     if (i === 0 && nouveau) aujourdhuiEstLa();
   }
 
+  marquePage = page;
   await ecrireReglage(db, 'sante-rattrapage', { date, types: autorises.length });
   return nouveau;
 }
@@ -261,10 +275,16 @@ async function compterLesJoursARelire(
 export async function rangerMesures(
   db: SQLiteDatabase,
   date: string,
-  mesures: Mesures
+  brutes: Mesures
 ): Promise<boolean> {
+  const mesures = nettoyer(brutes);
   const avant = await lireConstantes(db, date);
   const changees = (Object.keys(mesures) as CleSante[]).filter((c) => mesures[c] !== avant[c]);
+
+  // Il y avait un chiffre, et maintenant zéro : je l'ai effacé dans Health Connect.
+  // Mais si tout est à zéro, c'est juste un téléphone neuf, et on ne touche à rien.
+  const toutEstVide = Object.keys(mesures).length === 0;
+  const effacees = (Object.keys(avant) as CleSante[]).filter((c) => !toutEstVide && brutes[c] === 0);
 
   // Même sans changement : j'ai pu vider la case pour redonner la parole à la montre
   const pasRecopies = await recopier(db, date, 'pas', mesures.pas, avant.pas);
@@ -278,7 +298,24 @@ export async function rangerMesures(
       mesures[cle]!
     );
   }
-  return changees.length > 0 || pasRecopies || nuitRecopiee;
+  for (const cle of effacees) await oublier(db, date, cle, avant[cle]!);
+
+  return changees.length > 0 || effacees.length > 0 || pasRecopies || nuitRecopiee;
+}
+
+async function oublier(db: SQLiteDatabase, date: string, cle: CleSante, valeur: number) {
+  await db.runAsync('DELETE FROM sante WHERE date = ? AND cle = ?', date, cle);
+  // Pareil dans le suivi, sauf si c'est moi qui avais écrit le chiffre
+  if (cle === 'pas') {
+    await db.runAsync('UPDATE journees SET pas = NULL WHERE date = ? AND pas = ?', date, valeur);
+  }
+  if (cle === 'sommeil') {
+    await db.runAsync(
+      'UPDATE journees SET sommeil_h = NULL WHERE date = ? AND sommeil_h = ?',
+      date,
+      valeur
+    );
+  }
 }
 
 // Les pas et le sommeil vont aussi dans le suivi, pour les badges, les stats et le reste.
@@ -300,6 +337,25 @@ async function recopier(
     avant ?? null
   );
   return resultat.changes > 0;
+}
+
+// Les cases que j'ai vidées, même il y a un mois : la montre reprend la parole.
+// Seulement à l'ouverture de l'app, sinon la case se remplit pendant que je retape dedans.
+async function rendreLaParole(db: SQLiteDatabase): Promise<boolean> {
+  const cases = [
+    { colonne: 'pas', cle: 'pas' },
+    { colonne: 'sommeil_h', cle: 'sommeil' },
+  ];
+  let remplies = 0;
+  for (const { colonne, cle } of cases) {
+    const ceQueDitLaMontre = `SELECT valeur FROM sante WHERE sante.date = journees.date AND cle = '${cle}'`;
+    const resultat = await db.runAsync(
+      `UPDATE journees SET ${colonne} = (${ceQueDitLaMontre})
+       WHERE ${colonne} IS NULL AND EXISTS (${ceQueDitLaMontre})`
+    );
+    remplies += resultat.changes;
+  }
+  return remplies > 0;
 }
 
 // ---------- Relire ----------
